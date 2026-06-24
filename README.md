@@ -90,6 +90,18 @@ Replay a raw session log into a deterministic summary:
 lua scripts/replay_session.lua path/to/session.jsonl
 ```
 
+Feed demo bridge traffic into a live source file:
+
+```bash
+lua scripts/bridge_write_demo.lua /tmp/workoutalypse-bridge.ndjson
+```
+
+Run the shell against an external bridge source:
+
+```bash
+WORKOUTALYPSE_BRIDGE_SOURCE=/tmp/workoutalypse-bridge.ndjson love .
+```
+
 ## Prompt grading contract
 
 Attack and Guard prompts are defined as declarative Lua content. Each prompt specifies:

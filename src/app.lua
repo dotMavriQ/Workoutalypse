@@ -4,6 +4,7 @@ local Encounters = require('src.content.encounters')
 local Calibration = require('src.input.calibration')
 local CalibrationSession = require('src.input.calibration_session')
 local BridgeClient = require('src.hardware.bridge_client')
+local BridgeFileSource = require('src.hardware.bridge_file_source')
 local BridgeProtocol = require('src.hardware.bridge_protocol')
 local SessionReplay = require('src.analytics.session_replay')
 local SceneFlow = require('src.shell.scene_flow')
@@ -143,7 +144,7 @@ local function battle_log_lines(app)
   local lines = {
     string.format('Turn %d  Scene %s', app.state.turn, app.flow.current),
     string.format('Bridge %s  Sample %s', bridge.connection_state, format_sample(bridge)),
-    'Last motion: ' .. motion_label(app.last_motion),
+    'Source ' .. app.bridge_source.status .. '  Last motion ' .. motion_label(app.last_motion),
   }
 
   if app.state.last_resolution ~= nil then
@@ -165,14 +166,20 @@ end
 
 local function status_lines(app)
   local bridge = BridgeClient.status_summary(app.bridge)
+  local source = BridgeFileSource.status_summary(app.bridge_source)
 
   return {
     'Scene: ' .. app.flow.current .. '   R = reset session',
     'C = cycle bridge state   V = inject sample   X = inject bridge error',
     string.format('Bridge: %s  Samples: %d  Last: %s', bridge.connection_state, bridge.samples_received, format_sample(bridge)),
+    'Source: ' .. source.status .. '  Path: ' .. source.path,
     'Motion: ' .. (app.last_motion or 'none') .. '  Error: ' .. format_error(bridge),
     'History length: ' .. #app.flow.history .. '  Events: ' .. #app.log.events,
   }
+end
+
+local function bridge_source_path()
+  return os.getenv('WORKOUTALYPSE_BRIDGE_SOURCE')
 end
 
 function App.new()
@@ -204,6 +211,7 @@ function App:reset_session()
   self.log = EventLog.new('preview-session')
   self.flow = SceneFlow.new(self.log)
   self.bridge = BridgeClient.new(self.log)
+  self.bridge_source = BridgeFileSource.new(bridge_source_path() or '.bridge-source.ndjson')
   self.calibration = Calibration.new(clone_calibration_profile())
   self.calibration_session = nil
   self.calibration_feedback = nil
@@ -234,6 +242,30 @@ function App:reset_battle()
 end
 
 function App:update(_dt)
+  local polled = BridgeFileSource.poll(self.bridge_source)
+
+  if polled.status_changed then
+    EventLog.record(self.log, 'bridge.source_status', {
+      offset = polled.offset,
+      path = polled.path,
+      reason = polled.reason,
+      status = polled.status,
+    })
+  end
+
+  for _, line in ipairs(polled.lines) do
+    local ok, err = pcall(function()
+      self:push_bridge_line(line)
+    end)
+
+    if not ok then
+      EventLog.record(self.log, 'bridge.source_decode_error', {
+        line = line:gsub('[\r\n]+$', ''),
+        message = err,
+        path = polled.path,
+      })
+    end
+  end
 end
 
 function App:enter_calibration_scene()
@@ -642,6 +674,8 @@ function App:draw_calibration_scene(width, height)
       footer[4],
       footer[5],
       footer[6],
+      footer[7],
+      footer[8],
     }
   )
 end

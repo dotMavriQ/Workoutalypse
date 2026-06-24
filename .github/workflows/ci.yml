@@ -36,7 +36,7 @@ jobs:
       - name: Run deterministic tests
         run: lua tests/run.lua
       - name: Check Lua syntax
-        run: find . -name '*.lua' -print0 | xargs -0 -n1 luac -p
+        run: find . -type f -name '*.lua' -print0 | xargs -0 -n1 luac -p
 
   bridge:
     runs-on: ubuntu-latest

@@ -19,7 +19,7 @@ lint:
 
 test:
 	$(LUA) tests/run.lua
-	find . -name '*.lua' -print0 | xargs -0 -n1 luac -p
+	find . -type f -name '*.lua' -print0 | xargs -0 -n1 luac -p
 
 bridge-check:
 	$(PYTHON) -m py_compile scripts/ringcon_bridge.py

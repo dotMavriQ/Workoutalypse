@@ -44,6 +44,7 @@ function SessionReplay.new_summary(session_id)
     event_count = 0,
     scenes = {},
     session_id = session_id,
+    summary_presented = false,
   })
 end
 
@@ -121,6 +122,11 @@ function SessionReplay.apply_event(summary, event)
     summary.battle.enemy.hp = event.payload.enemy_hp
     summary.battle.enemy.name = event.payload.enemy_name or summary.battle.enemy.name
     summary.battle.player.hp = event.payload.player_hp
+    return summary
+  end
+
+  if event.type == 'summary.presented' then
+    summary.summary_presented = true
   end
 
   return summary
@@ -138,6 +144,24 @@ end
 
 function SessionReplay.replay_jsonl(source)
   return SessionReplay.replay_log(EventLog.from_jsonl(source))
+end
+
+function SessionReplay.recommended_next_step(summary)
+  ensure_summary(summary)
+
+  if summary.calibration.completed ~= true then
+    return 'Calibration needs another pass before the next encounter.'
+  end
+
+  if summary.battle.outcome == 'victory' then
+    return 'Return to title or restart the slice for another clean run.'
+  end
+
+  if summary.battle.outcome == 'defeat' then
+    return 'Restart the slice and try the encounter again.'
+  end
+
+  return 'Review the run, then return to title or restart the session.'
 end
 
 return SessionReplay

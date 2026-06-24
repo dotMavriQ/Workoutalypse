@@ -46,9 +46,17 @@ return function(run_case)
       enemy_hp = 5,
       enemy_name = 'Dreadmill Rat',
       grade_count = 1,
-      outcome = 'victory-preview',
+      outcome = 'victory',
       player_hp = 12,
       turn = 2,
+    })
+    EventLog.record(log, 'summary.presented', {
+      calibration_completed = true,
+      event_count = #log.events,
+      grade_counts = { fail = 0, good = 0, perfect = 1 },
+      next_step = 'Return to title or restart the slice for another clean run.',
+      outcome = 'victory',
+      prompt_count = 1,
     })
 
     local summary = SessionReplay.replay_log(log)
@@ -62,6 +70,11 @@ return function(run_case)
     assert(summary.battle.player.hp == 12, 'player hp should be reconstructed from replay events')
     assert(summary.battle.grade_counts.perfect == 1, 'grade counts should be reconstructed')
     assert(summary.scenes[1] == 'title' and summary.scenes[#summary.scenes] == 'battle', 'scene order should be preserved')
+    assert(summary.summary_presented == true, 'summary event should survive replay')
+    assert(
+      SessionReplay.recommended_next_step(summary) == 'Return to title or restart the slice for another clean run.',
+      'next-step recommendation should match the outcome'
+    )
   end)
 
   run_case('session replay works from raw jsonl input', function()

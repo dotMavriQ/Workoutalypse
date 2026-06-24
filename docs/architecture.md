@@ -46,3 +46,5 @@ Prompt grading should be content-driven: the battle model resolves commands thro
 Session events are append-only and exportable as JSONL. Derived metrics should be produced from raw events rather than replacing them.
 
 Replay and summary analysis should rebuild from raw JSONL events rather than depending on live runtime objects. That keeps recorded sessions inspectable, portable, and deterministic.
+
+The post-battle summary scene should consume replay-derived totals so the player-facing result screen and offline analytics are reading from the same event source.

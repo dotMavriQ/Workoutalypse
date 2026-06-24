@@ -104,3 +104,13 @@ That keeps combat grading deterministic while letting prompt tuning live in data
 ## Battle UI goals
 
 The battle shell keeps enemy read space, player vitals, command state, and prompt focus visible at the same time. Prompt motion, outcome tiers, and recent combat results stay readable without collapsing the rest of the battle context.
+
+## Summary screen goals
+
+The post-battle summary should show:
+
+- encounter outcome
+- grade breakdown
+- calibration success
+- next-step status
+- replay-backed session totals

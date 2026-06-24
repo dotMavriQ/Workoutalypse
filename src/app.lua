@@ -5,6 +5,7 @@ local Calibration = require('src.input.calibration')
 local CalibrationSession = require('src.input.calibration_session')
 local BridgeClient = require('src.hardware.bridge_client')
 local BridgeProtocol = require('src.hardware.bridge_protocol')
+local SessionReplay = require('src.analytics.session_replay')
 local SceneFlow = require('src.shell.scene_flow')
 local Layout = require('src.ui.layout')
 
@@ -256,6 +257,8 @@ function App:start_battle_scene()
 end
 
 function App:enter_summary_scene(outcome)
+  local replay_summary
+
   self.summary = {
     enemy_hp = self.state.enemy.hp,
     enemy_name = self.state.enemy.name,
@@ -275,6 +278,21 @@ function App:enter_summary_scene(outcome)
     player_hp = self.summary.player_hp,
     turn = self.summary.turn,
   })
+
+  replay_summary = SessionReplay.replay_log(self.log)
+  self.summary.replay = replay_summary
+  self.summary.next_step = SessionReplay.recommended_next_step(replay_summary)
+
+  EventLog.record(self.log, 'summary.presented', {
+    calibration_completed = replay_summary.calibration.completed,
+    event_count = replay_summary.event_count,
+    grade_counts = replay_summary.battle.grade_counts,
+    next_step = self.summary.next_step,
+    outcome = self.summary.outcome,
+    prompt_count = replay_summary.battle.prompt_count,
+  })
+
+  self.summary.replay = SessionReplay.replay_log(self.log)
 end
 
 function App:return_to_title()
@@ -638,12 +656,17 @@ function App:draw_summary_scene(width, height)
     enemy_name = 'Unknown',
     last_grade = 'none',
     event_count = #self.log.events,
+    next_step = 'Return to title.',
+    replay = SessionReplay.new_summary(self.log.session_id),
   }
+  local replay = summary.replay or SessionReplay.new_summary(self.log.session_id)
+  local grade_counts = replay.battle.grade_counts
+  local calibration_status = replay.calibration.completed and 'Complete' or 'Incomplete'
 
   draw_shell_scene(
     layout,
     'Encounter Summary',
-    'Loop complete; the shell can return cleanly to title',
+    'Loop complete; the shell can return cleanly to title or restart',
     {
       'Outcome: ' .. summary.outcome,
       'Enemy: ' .. summary.enemy_name,
@@ -651,25 +674,33 @@ function App:draw_summary_scene(width, height)
       string.format('Enemy HP: %d', summary.enemy_hp),
       string.format('Turns resolved: %d', summary.turn),
       'Last grade: ' .. tostring(summary.last_grade),
-      'Grade history: ' .. table.concat(self.grade_history, ', '),
+      'Calibration: ' .. calibration_status,
+      'Next step: ' .. summary.next_step,
     },
     {
-      'Summary controls',
+      'Run breakdown',
       '',
+      string.format('Perfect %d', grade_counts.perfect),
+      string.format('Good %d', grade_counts.good),
+      string.format('Fail %d', grade_counts.fail),
+      '',
+      string.format('Commands %d', replay.battle.command_count),
+      string.format('Prompts %d', replay.battle.prompt_count),
+      string.format('Calibration steps %d', replay.calibration.steps_captured),
+    },
+    {
+      'Logged events: ' .. tostring(replay.event_count),
+      'Session: ' .. tostring(replay.session_id),
+      'Scene history: ' .. table.concat(self.flow.history, ' -> '),
+      '',
+      'Summary controls',
       '[Enter] Return to title',
       '[R] Reset session',
       '',
-      'This scene is the stable handoff point',
-      'for future post-battle analytics.',
-    },
-    {
-      'Logged events: ' .. tostring(summary.event_count),
-      'Scene history: ' .. table.concat(self.flow.history, ' -> '),
-      '',
+      replay.summary_presented and 'Summary event logged.' or 'Summary event pending.',
+      summary.next_step,
       status_lines(self)[1],
       status_lines(self)[2],
-      status_lines(self)[3],
-      status_lines(self)[4],
     }
   )
 end

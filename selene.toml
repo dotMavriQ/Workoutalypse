@@ -1,4 +1,1 @@
-std = 'lua51'
-
-[globals]
-love = { any = true }
+std = "workoutalypse"

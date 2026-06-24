@@ -9,7 +9,10 @@ return function(run_case)
       hold_tolerance = 0.05,
     })
 
-    assert(Calibration.classify(profile, 0.1) == 'compress', 'low value should classify as compress')
+    assert(
+      Calibration.classify(profile, 0.1) == 'compress',
+      'low value should classify as compress'
+    )
     assert(Calibration.classify(profile, 0.5) == 'hold', 'neutral value should classify as hold')
     assert(Calibration.classify(profile, 0.9) == 'expand', 'high value should classify as expand')
     assert(

@@ -1,5 +1,6 @@
 local BattleModel = require('src.combat.battle_model')
 local EventLog = require('src.analytics.event_log')
+local Encounters = require('src.content.encounters')
 local Calibration = require('src.input.calibration')
 local CalibrationSession = require('src.input.calibration_session')
 local BridgeClient = require('src.hardware.bridge_client')
@@ -9,16 +10,6 @@ local Layout = require('src.ui.layout')
 
 local App = {}
 App.__index = App
-
-local ENCOUNTER = {
-  enemy = {
-    name = 'Dreadmill Rat',
-    max_hp = 10,
-  },
-  player = {
-    max_hp = 12,
-  },
-}
 
 local GRADE_KEYS = {
   ['1'] = 'fail',
@@ -39,18 +30,6 @@ local DEBUG_SAMPLE_TENSIONS = {
   0.52,
   0.66,
 }
-
-local function clone_encounter()
-  return {
-    enemy = {
-      name = ENCOUNTER.enemy.name,
-      max_hp = ENCOUNTER.enemy.max_hp,
-    },
-    player = {
-      max_hp = ENCOUNTER.player.max_hp,
-    },
-  }
-end
 
 local function clone_calibration_profile()
   return {
@@ -149,7 +128,7 @@ function App:reset_session()
 end
 
 function App:reset_battle()
-  self.state = BattleModel.new(clone_encounter())
+  self.state = BattleModel.new(Encounters.vertical_slice)
   self.grade_history = {}
   EventLog.record(self.log, 'battle.reset', {
     enemy = self.state.enemy.name,
@@ -369,18 +348,22 @@ function App:keypressed(key)
   end
 
   if key == 'a' then
-    BattleModel.select_command(self.state, 'attack')
+    local prompt = BattleModel.select_command(self.state, 'attack')
     EventLog.record(self.log, 'command.selected', {
       command = 'attack',
+      prompt_id = prompt.id,
+      prompt_motion = prompt.motion,
       turn = self.state.turn,
     })
     return
   end
 
   if key == 'g' then
-    BattleModel.select_command(self.state, 'guard')
+    local prompt = BattleModel.select_command(self.state, 'guard')
     EventLog.record(self.log, 'command.selected', {
       command = 'guard',
+      prompt_id = prompt.id,
+      prompt_motion = prompt.motion,
       turn = self.state.turn,
     })
     return
@@ -388,14 +371,18 @@ function App:keypressed(key)
 
   local grade = GRADE_KEYS[key]
 
-  if grade and self.state.pending_command then
-    BattleModel.apply_grade(self.state, grade)
-    self.grade_history[#self.grade_history + 1] = grade
+  if grade and self.state.pending_prompt then
+    local resolution = BattleModel.apply_grade(self.state, grade)
+    self.grade_history[#self.grade_history + 1] = resolution.command .. ':' .. grade
     EventLog.record(self.log, 'prompt.resolved', {
-      command = self.state.last_command,
+      command = resolution.command,
+      enemy_hp_delta = resolution.enemy_hp_delta,
       grade = grade,
       enemy_hp = self.state.enemy.hp,
+      player_hp_delta = resolution.player_hp_delta,
       player_hp = self.state.player.hp,
+      prompt_id = resolution.prompt_id,
+      prompt_motion = resolution.motion,
       turn = self.state.turn,
     })
 
@@ -616,9 +603,30 @@ function App:draw_battle_scene(width, height)
     28
   )
 
+  local active_prompt = self.state.pending_prompt
+  local prompt_lines = {
+    'Microgame focus layer',
+    '',
+  }
+
+  if active_prompt ~= nil then
+    prompt_lines[#prompt_lines + 1] = active_prompt.title
+    prompt_lines[#prompt_lines + 1] = 'Motion: ' .. active_prompt.motion
+    prompt_lines[#prompt_lines + 1] = ''
+    prompt_lines[#prompt_lines + 1] = active_prompt.prompt_text
+    prompt_lines[#prompt_lines + 1] = ''
+    prompt_lines[#prompt_lines + 1] = '[1] Fail'
+    prompt_lines[#prompt_lines + 1] = '[2] Good'
+    prompt_lines[#prompt_lines + 1] = '[3] Perfect'
+  else
+    prompt_lines[#prompt_lines + 1] = 'No prompt is armed.'
+    prompt_lines[#prompt_lines + 1] = ''
+    prompt_lines[#prompt_lines + 1] = 'Select Attack or Guard to load a'
+    prompt_lines[#prompt_lines + 1] = 'motion prompt from the content catalog.'
+  end
+
   love.graphics.printf(
-    'Microgame focus layer\n\nRing-Con verbs are normalized before combat sees them.\n\nActive command: '
-      .. (self.state.pending_command or 'none'),
+    table.concat(prompt_lines, '\n'),
     layout.prompt.x + 24,
     layout.prompt.y + 28,
     layout.prompt.w - 48,

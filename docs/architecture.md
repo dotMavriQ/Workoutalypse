@@ -39,6 +39,8 @@ Game content should stay declarative wherever practical:
 
 That keeps tuning work low-risk and reviewable.
 
+Prompt grading should be content-driven: the battle model resolves commands through prompt definitions that specify motion, copy, and outcome deltas for Fail / Good / Perfect.
+
 ## Logging
 
 Session events are append-only and exportable as JSONL. Derived metrics should be produced from raw events rather than replacing them.

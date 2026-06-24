@@ -29,6 +29,7 @@ The first playable slice is deliberately narrow:
 | `main.lua` | LÖVE entry point |
 | `src/app.lua` | App shell and preview loop |
 | `src/combat/` | Deterministic combat state |
+| `src/content/` | Declarative encounter and prompt tuning data |
 | `src/input/` | Calibration and motion classification |
 | `src/analytics/` | Event logging and JSONL export |
 | `src/hardware/` | Hardware bridge protocol contract |
@@ -82,3 +83,14 @@ The local bridge contract is newline-delimited JSON. A stub emitter is included:
 ```bash
 lua scripts/bridge_stub.lua
 ```
+
+## Prompt grading contract
+
+Attack and Guard prompts are defined as declarative Lua content. Each prompt specifies:
+
+- command binding
+- motion verb
+- prompt text
+- Fail / Good / Perfect outcomes
+
+That keeps combat grading deterministic while letting prompt tuning live in data instead of being scattered through battle logic.

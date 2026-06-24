@@ -1,20 +1,6 @@
+local CombatPrompts = require('src.content.combat_prompts')
+
 local BattleModel = {}
-
-local ATTACK_DAMAGE = {
-  fail = 1,
-  good = 3,
-  perfect = 5,
-}
-
-local GUARD_DAMAGE = {
-  fail = 4,
-  good = 2,
-  perfect = 0,
-}
-
-local function assert_grade(grade)
-  assert(ATTACK_DAMAGE[grade] ~= nil, 'Unknown grade: ' .. tostring(grade))
-end
 
 local function clamp_min_zero(value)
   if value < 0 then
@@ -24,13 +10,39 @@ local function clamp_min_zero(value)
   return value
 end
 
+local function assert_grade(prompt, grade)
+  assert(prompt.outcomes[grade] ~= nil, 'Unknown grade: ' .. tostring(grade))
+end
+
+local function clone_outcome(outcome)
+  return {
+    enemy_hp_delta = outcome.enemy_hp_delta or 0,
+    message = outcome.message,
+    player_hp_delta = outcome.player_hp_delta or 0,
+  }
+end
+
+local function clone_prompt(prompt)
+  return {
+    command = prompt.command,
+    id = prompt.id,
+    motion = prompt.motion,
+    outcomes = prompt.outcomes,
+    prompt_text = prompt.prompt_text,
+    title = prompt.title,
+  }
+end
+
 function BattleModel.new(encounter)
   return {
     phase = 'command',
     turn = 1,
-    pending_command = nil,
+    command_prompts = encounter.command_prompts,
+    pending_prompt = nil,
     last_command = nil,
+    last_prompt_id = nil,
     last_grade = nil,
+    last_resolution = nil,
     message = 'Pick Attack or Guard.',
     enemy = {
       name = encounter.enemy.name,
@@ -46,59 +58,61 @@ end
 
 function BattleModel.select_command(state, command)
   assert(state.phase == 'command', 'Commands can only be selected in command phase')
-  assert(command == 'attack' or command == 'guard', 'Unsupported command: ' .. tostring(command))
+  local prompt_id = state.command_prompts[command]
+  assert(prompt_id ~= nil, 'Unsupported command: ' .. tostring(command))
 
-  state.pending_command = command
+  local prompt = clone_prompt(CombatPrompts.get(prompt_id))
+
+  state.pending_prompt = prompt
   state.last_command = command
-  state.phase = command .. '_prompt'
+  state.last_prompt_id = prompt.id
+  state.phase = 'prompt'
+  state.message = prompt.prompt_text
 
-  if command == 'attack' then
-    state.message = 'Attack prompt armed. Resolve it with Fail, Good, or Perfect.'
-  else
-    state.message = 'Guard prompt armed. Brace for incoming damage.'
-  end
-
-  return state
+  return prompt
 end
 
 function BattleModel.apply_grade(state, grade)
-  assert_grade(grade)
-  assert(state.pending_command ~= nil, 'No command is waiting for a grade')
+  assert(state.pending_prompt ~= nil, 'No prompt is waiting for a grade')
+
+  local prompt = state.pending_prompt
+  assert_grade(prompt, grade)
+  local outcome = clone_outcome(prompt.outcomes[grade])
 
   state.last_grade = grade
+  state.last_resolution = {
+    command = prompt.command,
+    enemy_hp_delta = outcome.enemy_hp_delta,
+    grade = grade,
+    message = outcome.message,
+    motion = prompt.motion,
+    player_hp_delta = outcome.player_hp_delta,
+    prompt_id = prompt.id,
+  }
 
-  if state.pending_command == 'attack' then
-    state.enemy.hp = clamp_min_zero(state.enemy.hp - ATTACK_DAMAGE[grade])
+  state.enemy.hp = clamp_min_zero(state.enemy.hp + outcome.enemy_hp_delta)
+  state.player.hp = clamp_min_zero(state.player.hp + outcome.player_hp_delta)
 
-    if state.enemy.hp == 0 then
-      state.phase = 'victory'
-      state.pending_command = nil
-      state.message = 'Enemy defeated.'
-      return state
-    end
-
-    state.phase = 'command'
-    state.pending_command = nil
-    state.turn = state.turn + 1
-    state.message = 'Attack landed. Pick the next command.'
-    return state
+  if state.enemy.hp == 0 then
+    state.phase = 'victory'
+    state.pending_prompt = nil
+    state.message = 'Enemy defeated.'
+    return state.last_resolution
   end
-
-  state.player.hp = clamp_min_zero(state.player.hp - GUARD_DAMAGE[grade])
 
   if state.player.hp == 0 then
     state.phase = 'defeat'
-    state.pending_command = nil
+    state.pending_prompt = nil
     state.message = 'Player down.'
-    return state
+    return state.last_resolution
   end
 
   state.phase = 'command'
-  state.pending_command = nil
+  state.pending_prompt = nil
   state.turn = state.turn + 1
-  state.message = 'Guard resolved. Pick the next command.'
+  state.message = outcome.message .. ' Pick the next command.'
 
-  return state
+  return state.last_resolution
 end
 
 return BattleModel

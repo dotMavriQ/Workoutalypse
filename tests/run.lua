@@ -23,6 +23,7 @@ local suites = {
   (require('tests.test_bridge_protocol')),
   (require('tests.test_calibration')),
   (require('tests.test_calibration_session')),
+  (require('tests.test_combat_prompts')),
   (require('tests.test_event_log')),
   (require('tests.test_scene_flow')),
 }

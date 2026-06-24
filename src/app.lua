@@ -68,6 +68,100 @@ local function format_error(summary)
   return summary.last_error.code .. ': ' .. summary.last_error.message
 end
 
+local function hp_ratio(current, max_hp)
+  if max_hp <= 0 then
+    return 0
+  end
+
+  return math.max(0, math.min(1, current / max_hp))
+end
+
+local function motion_label(motion)
+  if motion == nil then
+    return 'none'
+  end
+
+  return motion:gsub('^%l', string.upper)
+end
+
+local function motion_color(motion)
+  if motion == 'compress' then
+    return { 0.92, 0.46, 0.29, 1 }
+  end
+
+  if motion == 'expand' then
+    return { 0.33, 0.64, 0.98, 1 }
+  end
+
+  if motion == 'hold' then
+    return { 0.42, 0.8, 0.56, 1 }
+  end
+
+  return { 0.62, 0.64, 0.7, 1 }
+end
+
+local function format_hp_delta(delta, label)
+  if delta == 0 then
+    return label .. ' 0'
+  end
+
+  return string.format('%s %+d', label, delta)
+end
+
+local function outcome_lines(prompt)
+  local lines = {}
+
+  for _, grade in ipairs({ 'fail', 'good', 'perfect' }) do
+    local outcome = prompt.outcomes[grade]
+    local target = outcome.enemy_hp_delta and outcome.enemy_hp_delta ~= 0 and 'Enemy' or 'Player'
+    local delta = outcome.enemy_hp_delta or outcome.player_hp_delta or 0
+    lines[#lines + 1] = string.format('[%s] %s', grade:sub(1, 1):upper(), format_hp_delta(delta, target))
+  end
+
+  return lines
+end
+
+local function command_lines(state)
+  local active_command = state.pending_prompt and state.pending_prompt.command or nil
+
+  return {
+    'Battle controls',
+    '',
+    (active_command == 'attack' and '> ' or '  ') .. '[A] Attack',
+    (active_command == 'guard' and '> ' or '  ') .. '[G] Guard',
+    '',
+    'Prompt grades',
+    '  [1] Fail',
+    '  [2] Good',
+    '  [3] Perfect',
+  }
+end
+
+local function battle_log_lines(app)
+  local bridge = BridgeClient.status_summary(app.bridge)
+  local lines = {
+    string.format('Turn %d  Scene %s', app.state.turn, app.flow.current),
+    string.format('Bridge %s  Sample %s', bridge.connection_state, format_sample(bridge)),
+    'Last motion: ' .. motion_label(app.last_motion),
+  }
+
+  if app.state.last_resolution ~= nil then
+    local resolution = app.state.last_resolution
+    lines[#lines + 1] =
+      string.format('%s / %s', resolution.prompt_id, format_hp_delta(resolution.enemy_hp_delta, 'Enemy'))
+    lines[#lines + 1] = format_hp_delta(resolution.player_hp_delta, 'Player')
+    lines[#lines + 1] = resolution.message
+  else
+    lines[#lines + 1] = 'No prompt resolved yet.'
+  end
+
+  if bridge.last_error ~= nil then
+    lines[#lines + 1] = 'Bridge error: ' .. format_error(bridge)
+  end
+
+  return lines
+end
+
 local function status_lines(app)
   local bridge = BridgeClient.status_summary(app.bridge)
 
@@ -413,6 +507,29 @@ local function draw_lines(lines, start_x, start_y, line_height)
   end
 end
 
+local function draw_meter(x, y, width, height, ratio, fill_color, label)
+  love.graphics.setColor(1, 1, 1, 0.1)
+  love.graphics.rectangle('fill', x, y, width, height, 12, 12)
+  love.graphics.setColor(fill_color[1], fill_color[2], fill_color[3], 0.95)
+  love.graphics.rectangle('fill', x, y, math.floor(width * ratio), height, 12, 12)
+  love.graphics.setColor(1, 1, 1, 0.18)
+  love.graphics.rectangle('line', x, y, width, height, 12, 12)
+  love.graphics.setColor(1, 1, 1, 0.95)
+  love.graphics.print(label, x + 12, y + 8)
+end
+
+local function draw_chip(x, y, text, color)
+  local width = math.max(96, 16 + (#text * 9))
+
+  love.graphics.setColor(color[1], color[2], color[3], 0.95)
+  love.graphics.rectangle('fill', x, y, width, 28, 14, 14)
+  love.graphics.setColor(0.08, 0.09, 0.12, 1)
+  love.graphics.printf(text, x, y + 7, width, 'center')
+  love.graphics.setColor(1, 1, 1, 1)
+
+  return width
+end
+
 local function draw_shell_scene(layout, title, subtitle, body_lines, action_lines, footer_lines)
   draw_panel(layout.header, { 0.14, 0.16, 0.22, 1 })
   draw_panel(layout.main, { 0.16, 0.11, 0.18, 1 })
@@ -555,6 +672,10 @@ end
 
 function App:draw_battle_scene(width, height)
   local layout = Layout.battle(width, height)
+  local enemy_ratio = hp_ratio(self.state.enemy.hp, self.state.enemy.max_hp)
+  local player_ratio = hp_ratio(self.state.player.hp, self.state.player.max_hp)
+  local active_prompt = self.state.pending_prompt
+  local prompt_color = motion_color(active_prompt and active_prompt.motion or nil)
 
   love.graphics.setColor(0.96, 0.97, 1)
   love.graphics.printf('Workoutalypse Battle Shell', 0, 24, width, 'center')
@@ -567,57 +688,70 @@ function App:draw_battle_scene(width, height)
 
   love.graphics.setColor(1, 1, 1)
   love.graphics.print(self.state.enemy.name, layout.enemy.x + 24, layout.enemy.y + 18)
-  love.graphics.print(
-    string.format('Enemy HP: %d / %d', self.state.enemy.hp, self.state.enemy.max_hp),
+  love.graphics.print(string.format('Turn %d', self.state.turn), layout.enemy.x + layout.enemy.w - 120, layout.enemy.y + 18)
+  draw_meter(
     layout.enemy.x + 24,
-    layout.enemy.y + 54
+    layout.enemy.y + 56,
+    layout.enemy.w - 48,
+    26,
+    enemy_ratio,
+    { 0.88, 0.3, 0.36, 1 },
+    string.format('Enemy HP %d / %d', self.state.enemy.hp, self.state.enemy.max_hp)
   )
-  love.graphics.printf(self.state.message, layout.enemy.x + 24, layout.enemy.y + 94, layout.enemy.w - 48)
+  love.graphics.printf(self.state.message, layout.enemy.x + 24, layout.enemy.y + 96, layout.enemy.w - 48)
+  if self.state.last_resolution ~= nil then
+    love.graphics.setColor(1, 1, 1, 0.82)
+    love.graphics.printf(
+      'Last result: ' .. self.state.last_resolution.message,
+      layout.enemy.x + 24,
+      layout.enemy.y + 132,
+      layout.enemy.w - 48
+    )
+  end
 
-  draw_lines(
-    {
-      string.format('Player HP: %d / %d', self.state.player.hp, self.state.player.max_hp),
-      'Calibration neutral: ' .. string.format('%.2f', self.calibration.neutral),
-      'Compress threshold: ' .. string.format('%.2f', self.calibration.compress),
-      'Expand threshold: ' .. string.format('%.2f', self.calibration.expand),
-    },
+  draw_meter(
     layout.vitals.x + 20,
     layout.vitals.y + 20,
-    28
+    layout.vitals.w - 40,
+    26,
+    player_ratio,
+    { 0.35, 0.78, 0.52, 1 },
+    string.format('Player HP %d / %d', self.state.player.hp, self.state.player.max_hp)
   )
-
   draw_lines(
     {
-      'Battle controls',
-      '',
-      '[A] Attack',
-      '[G] Guard',
-      '',
-      'Prompt grades',
-      '[1] Fail',
-      '[2] Good',
-      '[3] Perfect',
+      'Calibration profile',
+      string.format('Neutral %.2f', self.calibration.neutral),
+      string.format('Compress %.2f', self.calibration.compress),
+      string.format('Expand %.2f', self.calibration.expand),
+      string.format('Hold tol %.2f', self.calibration.hold_tolerance),
     },
-    layout.commands.x + 20,
-    layout.commands.y + 20,
-    28
+    layout.vitals.x + 20,
+    layout.vitals.y + 60,
+    24
   )
 
-  local active_prompt = self.state.pending_prompt
+  draw_lines(command_lines(self.state), layout.commands.x + 20, layout.commands.y + 20, 24)
+
   local prompt_lines = {
     'Microgame focus layer',
     '',
   }
 
   if active_prompt ~= nil then
-    prompt_lines[#prompt_lines + 1] = active_prompt.title
-    prompt_lines[#prompt_lines + 1] = 'Motion: ' .. active_prompt.motion
+    local chip_width = draw_chip(layout.prompt.x + 24, layout.prompt.y + 24, motion_label(active_prompt.motion), prompt_color)
+
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(active_prompt.title, layout.prompt.x + 24 + chip_width + 12, layout.prompt.y + 30)
+
+    prompt_lines[#prompt_lines + 1] = 'Prompt ID: ' .. active_prompt.id
     prompt_lines[#prompt_lines + 1] = ''
     prompt_lines[#prompt_lines + 1] = active_prompt.prompt_text
     prompt_lines[#prompt_lines + 1] = ''
-    prompt_lines[#prompt_lines + 1] = '[1] Fail'
-    prompt_lines[#prompt_lines + 1] = '[2] Good'
-    prompt_lines[#prompt_lines + 1] = '[3] Perfect'
+    local outcomes = outcome_lines(active_prompt)
+    for _, line in ipairs(outcomes) do
+      prompt_lines[#prompt_lines + 1] = line
+    end
   else
     prompt_lines[#prompt_lines + 1] = 'No prompt is armed.'
     prompt_lines[#prompt_lines + 1] = ''
@@ -628,12 +762,12 @@ function App:draw_battle_scene(width, height)
   love.graphics.printf(
     table.concat(prompt_lines, '\n'),
     layout.prompt.x + 24,
-    layout.prompt.y + 28,
+    layout.prompt.y + (active_prompt and 64 or 28),
     layout.prompt.w - 48,
     'center'
   )
 
-  draw_lines(status_lines(self), layout.log.x + 20, layout.log.y + 18, 20)
+  draw_lines(battle_log_lines(self), layout.log.x + 20, layout.log.y + 18, 20)
 end
 
 function App:draw()

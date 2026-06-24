@@ -94,3 +94,7 @@ Attack and Guard prompts are defined as declarative Lua content. Each prompt spe
 - Fail / Good / Perfect outcomes
 
 That keeps combat grading deterministic while letting prompt tuning live in data instead of being scattered through battle logic.
+
+## Battle UI goals
+
+The battle shell keeps enemy read space, player vitals, command state, and prompt focus visible at the same time. Prompt motion, outcome tiers, and recent combat results stay readable without collapsing the rest of the battle context.

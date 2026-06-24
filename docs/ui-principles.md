@@ -15,6 +15,13 @@ The battle view has four durable regions:
 
 The prompt layer can take focus without destroying battle context.
 
+The battle view should also surface:
+
+- health as immediate meters, not only text
+- active command state
+- current prompt motion and outcome tiers
+- recent combat resolution without hiding the current prompt
+
 ## Priority order
 
 1. motion clarity and safety

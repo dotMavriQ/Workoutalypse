@@ -76,3 +76,43 @@ Rules:
 - Validate every incoming message.
 - Surface bridge state and recent failure context in the shell.
 - Log bridge messages as gameplay events so sessions stay replay-friendly.
+
+## Linux hardware producer
+
+The first hardware producer is a Python HID bridge at `scripts/ringcon_bridge.py`.
+
+### What it targets
+
+- the **right Joy-Con**
+- paired over **Bluetooth HID**
+- seated in the **Ring-Con**
+
+The Ring-Con is passive. The bridge talks to the Joy-Con, switches its MCU into Ring-Con mode, then reads the strain byte from input reports.
+
+### Output behavior
+
+- writes append-only NDJSON to the configured output file
+- emits `device_status` while searching, initializing, ready, or disconnected
+- emits `bridge_error` on transport failures
+- emits normalized `sample` messages where `tension = raw_strain / 0x14`
+
+### Setup
+
+```bash
+python -m venv .venv-bridge
+source .venv-bridge/bin/activate
+pip install -r scripts/requirements-ringcon-bridge.txt
+python scripts/ringcon_bridge.py --output /tmp/workoutalypse-bridge.ndjson
+```
+
+Then run the game against the same file:
+
+```bash
+WORKOUTALYPSE_BRIDGE_SOURCE=/tmp/workoutalypse-bridge.ndjson love .
+```
+
+### Notes
+
+- If no paired right Joy-Con is found, the bridge stays in `searching`.
+- If Ring-Con init fails, the bridge emits `error` and retries discovery.
+- The current bridge is Linux-desktop focused and intentionally minimal: right Joy-Con strain first, leg-strap support later.

@@ -102,6 +102,15 @@ Run the shell against an external bridge source:
 WORKOUTALYPSE_BRIDGE_SOURCE=/tmp/workoutalypse-bridge.ndjson love .
 ```
 
+Run the experimental hardware bridge against a paired right Joy-Con:
+
+```bash
+python -m venv .venv-bridge
+source .venv-bridge/bin/activate
+pip install -r scripts/requirements-ringcon-bridge.txt
+python scripts/ringcon_bridge.py --output /tmp/workoutalypse-bridge.ndjson
+```
+
 ## Prompt grading contract
 
 Attack and Guard prompts are defined as declarative Lua content. Each prompt specifies:

@@ -5,6 +5,8 @@
 *.log
 *.tmp
 *.swp
+*.pyc
+__pycache__/
 
 /dist/
 /coverage/

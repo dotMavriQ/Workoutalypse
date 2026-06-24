@@ -9,6 +9,7 @@ local BridgeProtocol = require('src.hardware.bridge_protocol')
 local SessionReplay = require('src.analytics.session_replay')
 local SceneFlow = require('src.shell.scene_flow')
 local Layout = require('src.ui.layout')
+local Presentation = require('src.ui.presentation')
 
 local App = {}
 App.__index = App
@@ -78,30 +79,6 @@ local function hp_ratio(current, max_hp)
   return math.max(0, math.min(1, current / max_hp))
 end
 
-local function motion_label(motion)
-  if motion == nil then
-    return 'none'
-  end
-
-  return motion:gsub('^%l', string.upper)
-end
-
-local function motion_color(motion)
-  if motion == 'compress' then
-    return { 0.92, 0.46, 0.29, 1 }
-  end
-
-  if motion == 'expand' then
-    return { 0.33, 0.64, 0.98, 1 }
-  end
-
-  if motion == 'hold' then
-    return { 0.42, 0.8, 0.56, 1 }
-  end
-
-  return { 0.62, 0.64, 0.7, 1 }
-end
-
 local function format_hp_delta(delta, label)
   if delta == 0 then
     return label .. ' 0'
@@ -145,7 +122,9 @@ local function battle_log_lines(app)
   local lines = {
     string.format('Turn %d  Scene %s', app.state.turn, app.flow.current),
     string.format('Bridge %s  Sample %s', bridge.connection_state, format_sample(bridge)),
-    'Source ' .. app.bridge_source.status .. '  Last motion ' .. motion_label(app.last_motion),
+    'Source ' .. app.bridge_source.status .. '  Last motion ' .. Presentation.motion_label(
+      app.last_motion
+    ),
   }
 
   if app.state.last_resolution ~= nil then
@@ -182,7 +161,7 @@ local function status_lines(app)
       format_sample(bridge)
     ),
     'Source: ' .. source.status .. '  Path: ' .. source.path,
-    'Motion: ' .. (app.last_motion or 'none') .. '  Error: ' .. format_error(bridge),
+    'Motion: ' .. Presentation.motion_label(app.last_motion) .. '  Error: ' .. format_error(bridge),
     'History length: ' .. #app.flow.history .. '  Events: ' .. #app.log.events,
   }
 end
@@ -572,13 +551,6 @@ function App:keypressed(key)
   end
 end
 
-local function draw_panel(rect, color)
-  love.graphics.setColor(color[1], color[2], color[3], color[4] or 1)
-  love.graphics.rectangle('fill', rect.x, rect.y, rect.w, rect.h, 18, 18)
-  love.graphics.setColor(1, 1, 1, 0.12)
-  love.graphics.rectangle('line', rect.x, rect.y, rect.w, rect.h, 18, 18)
-end
-
 local function draw_lines(lines, start_x, start_y, line_height)
   local y = start_y
 
@@ -588,34 +560,11 @@ local function draw_lines(lines, start_x, start_y, line_height)
   end
 end
 
-local function draw_meter(x, y, width, height, ratio, fill_color, label)
-  love.graphics.setColor(1, 1, 1, 0.1)
-  love.graphics.rectangle('fill', x, y, width, height, 12, 12)
-  love.graphics.setColor(fill_color[1], fill_color[2], fill_color[3], 0.95)
-  love.graphics.rectangle('fill', x, y, math.floor(width * ratio), height, 12, 12)
-  love.graphics.setColor(1, 1, 1, 0.18)
-  love.graphics.rectangle('line', x, y, width, height, 12, 12)
-  love.graphics.setColor(1, 1, 1, 0.95)
-  love.graphics.print(label, x + 12, y + 8)
-end
-
-local function draw_chip(x, y, text, color)
-  local width = math.max(96, 16 + (#text * 9))
-
-  love.graphics.setColor(color[1], color[2], color[3], 0.95)
-  love.graphics.rectangle('fill', x, y, width, 28, 14, 14)
-  love.graphics.setColor(0.08, 0.09, 0.12, 1)
-  love.graphics.printf(text, x, y + 7, width, 'center')
-  love.graphics.setColor(1, 1, 1, 1)
-
-  return width
-end
-
 local function draw_shell_scene(layout, title, subtitle, body_lines, action_lines, footer_lines)
-  draw_panel(layout.header, { 0.14, 0.16, 0.22, 1 })
-  draw_panel(layout.main, { 0.16, 0.11, 0.18, 1 })
-  draw_panel(layout.side, { 0.12, 0.16, 0.17, 1 })
-  draw_panel(layout.footer, { 0.09, 0.11, 0.14, 1 })
+  Presentation.draw_panel(layout.header, Presentation.styles.shell_header)
+  Presentation.draw_panel(layout.main, Presentation.styles.shell_main)
+  Presentation.draw_panel(layout.side, Presentation.styles.shell_side)
+  Presentation.draw_panel(layout.footer, Presentation.styles.shell_footer)
 
   love.graphics.setColor(0.96, 0.97, 1)
   love.graphics.printf(
@@ -779,31 +728,43 @@ end
 
 function App:draw_battle_scene(width, height)
   local layout = Layout.battle(width, height)
+  local bridge = BridgeClient.status_summary(self.bridge)
   local enemy_ratio = hp_ratio(self.state.enemy.hp, self.state.enemy.max_hp)
   local player_ratio = hp_ratio(self.state.player.hp, self.state.player.max_hp)
   local active_prompt = self.state.pending_prompt
-  local prompt_color = motion_color(active_prompt and active_prompt.motion or nil)
+  local prompt_color = Presentation.motion_color(active_prompt and active_prompt.motion or nil)
+  local phase_color = Presentation.phase_color(self.state.phase)
 
   love.graphics.setColor(0.96, 0.97, 1)
-  love.graphics.printf('Workoutalypse Battle Shell', 0, 24, width, 'center')
+  love.graphics.printf('Workoutalypse // Vertical Slice Arena', 0, 24, width, 'center')
 
-  draw_panel(layout.enemy, { 0.14, 0.16, 0.22, 1 })
-  draw_panel(layout.vitals, { 0.16, 0.11, 0.18, 1 })
-  draw_panel(layout.commands, { 0.12, 0.16, 0.17, 1 })
-  draw_panel(layout.prompt, { 0.23, 0.18, 0.12, 0.92 })
-  draw_panel(layout.log, { 0.09, 0.11, 0.14, 1 })
+  Presentation.draw_panel(layout.enemy, Presentation.styles.enemy)
+  Presentation.draw_panel(layout.vitals, Presentation.styles.vitals)
+  Presentation.draw_panel(layout.commands, Presentation.styles.commands)
+  Presentation.draw_panel(layout.prompt, Presentation.styles.prompt)
+  Presentation.draw_panel(layout.log, Presentation.styles.log)
+  Presentation.draw_enemy_stage(
+    layout.enemy_stage,
+    self.state,
+    active_prompt and prompt_color or phase_color
+  )
 
   love.graphics.setColor(1, 1, 1)
-  love.graphics.print(self.state.enemy.name, layout.enemy.x + 24, layout.enemy.y + 18)
+  Presentation.draw_chip(
+    layout.enemy_read.x,
+    layout.enemy_read.y,
+    self.state.enemy.name,
+    phase_color
+  )
   love.graphics.print(
     string.format('Turn %d', self.state.turn),
-    layout.enemy.x + layout.enemy.w - 120,
-    layout.enemy.y + 18
+    layout.enemy_read.x + layout.enemy_read.w - 96,
+    layout.enemy_read.y + 6
   )
-  draw_meter(
-    layout.enemy.x + 24,
-    layout.enemy.y + 56,
-    layout.enemy.w - 48,
+  Presentation.draw_meter(
+    layout.enemy_read.x,
+    layout.enemy_read.y + 40,
+    layout.enemy_read.w,
     26,
     enemy_ratio,
     { 0.88, 0.3, 0.36, 1 },
@@ -811,21 +772,21 @@ function App:draw_battle_scene(width, height)
   )
   love.graphics.printf(
     self.state.message,
-    layout.enemy.x + 24,
-    layout.enemy.y + 96,
-    layout.enemy.w - 48
+    layout.enemy_read.x,
+    layout.enemy_read.y + 82,
+    layout.enemy_read.w
   )
   if self.state.last_resolution ~= nil then
     love.graphics.setColor(1, 1, 1, 0.82)
     love.graphics.printf(
       'Last result: ' .. self.state.last_resolution.message,
-      layout.enemy.x + 24,
-      layout.enemy.y + 132,
-      layout.enemy.w - 48
+      layout.enemy_read.x,
+      layout.enemy_read.y + 118,
+      layout.enemy_read.w
     )
   end
 
-  draw_meter(
+  Presentation.draw_meter(
     layout.vitals.x + 20,
     layout.vitals.y + 20,
     layout.vitals.w - 40,
@@ -840,9 +801,21 @@ function App:draw_battle_scene(width, height)
     string.format('Compress %.2f', self.calibration.compress),
     string.format('Expand %.2f', self.calibration.expand),
     string.format('Hold tol %.2f', self.calibration.hold_tolerance),
-  }, layout.vitals.x + 20, layout.vitals.y + 60, 24)
+  }, layout.vitals_read.x, layout.vitals_read.y, 22)
+  Presentation.draw_tension_scale(
+    layout.vitals_scale,
+    self.calibration,
+    bridge.last_sample and bridge.last_sample.tension or nil,
+    self.last_motion
+  )
 
-  draw_lines(command_lines(self.state), layout.commands.x + 20, layout.commands.y + 20, 24)
+  Presentation.draw_chip(
+    layout.commands.x + 20,
+    layout.commands.y + 20,
+    self.state.phase == 'prompt' and 'Prompt Live' or 'Command Ready',
+    phase_color
+  )
+  draw_lines(command_lines(self.state), layout.commands.x + 20, layout.commands.y + 60, 24)
 
   local prompt_lines = {
     'Microgame focus layer',
@@ -850,12 +823,13 @@ function App:draw_battle_scene(width, height)
   }
 
   if active_prompt ~= nil then
-    local chip_width = draw_chip(
+    local chip_width = Presentation.draw_chip(
       layout.prompt.x + 24,
       layout.prompt.y + 24,
-      motion_label(active_prompt.motion),
+      Presentation.motion_label(active_prompt.motion),
       prompt_color
     )
+    Presentation.draw_motion_glyph(layout.prompt_icon, active_prompt.motion, prompt_color)
 
     love.graphics.setColor(1, 1, 1)
     love.graphics.print(
@@ -873,6 +847,7 @@ function App:draw_battle_scene(width, height)
       prompt_lines[#prompt_lines + 1] = line
     end
   else
+    Presentation.draw_motion_glyph(layout.prompt_icon, nil, prompt_color)
     prompt_lines[#prompt_lines + 1] = 'No prompt is armed.'
     prompt_lines[#prompt_lines + 1] = ''
     prompt_lines[#prompt_lines + 1] = 'Select Attack or Guard to load a'
@@ -881,17 +856,18 @@ function App:draw_battle_scene(width, height)
 
   love.graphics.printf(
     table.concat(prompt_lines, '\n'),
-    layout.prompt.x + 24,
-    layout.prompt.y + (active_prompt and 64 or 28),
-    layout.prompt.w - 48,
+    layout.prompt_body.x,
+    layout.prompt_body.y,
+    layout.prompt_body.w,
     'center'
   )
 
-  draw_lines(battle_log_lines(self), layout.log.x + 20, layout.log.y + 18, 20)
+  draw_lines(battle_log_lines(self), layout.log_body.x, layout.log_body.y, 20)
 end
 
 function App:draw()
   local width, height = love.graphics.getDimensions()
+  Presentation.draw_background(width, height, self.flow.current)
 
   if self.flow.current == 'title' then
     self:draw_title_scene(width, height)

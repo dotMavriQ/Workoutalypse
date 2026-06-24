@@ -21,6 +21,17 @@ The battle view should also surface:
 - active command state
 - current prompt motion and outcome tiers
 - recent combat resolution without hiding the current prompt
+- live tension read context from the calibration profile
+
+## Early presentation strategy
+
+Before the project has authored sprites, the shell should still present a readable scene using:
+
+- procedural silhouettes and staging shapes
+- motion glyphs for compress / expand / hold
+- stronger panel hierarchy and accent colors
+
+That keeps the vertical slice legible and reviewable without forcing premature asset-pipeline work.
 
 ## Priority order
 

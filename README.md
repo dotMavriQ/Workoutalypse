@@ -32,6 +32,7 @@ The first playable slice is deliberately narrow:
 | `src/input/` | Calibration and motion classification |
 | `src/analytics/` | Event logging and JSONL export |
 | `src/hardware/` | Hardware bridge protocol contract |
+| `src/shell/` | Deterministic scene flow shell |
 | `src/ui/` | Layout tokens and battle composition helpers |
 | `tests/` | Deterministic simulation tests |
 | `docs/` | Public architecture and UI notes |
@@ -63,13 +64,15 @@ bash scripts/check-public-docs.sh
 
 ## Current prototype controls
 
-- `A` selects **Attack**
-- `G` selects **Guard**
-- `1`, `2`, `3` resolve the active prompt as **Fail**, **Good**, **Perfect**
+- `Enter` advances the shell from **Title -> Calibration -> Battle** and from **Summary -> Title**
+- `Backspace` returns from **Calibration -> Title**
+- `A` selects **Attack** during battle
+- `G` selects **Guard** during battle
+- `1`, `2`, `3` resolve the active prompt as **Fail**, **Good**, **Perfect** during battle
 - `C` cycles the bridge connection state preview
 - `V` injects a preview bridge sample line
 - `X` injects a preview bridge error line
-- `R` resets the preview encounter
+- `R` resets the full shell session
 
 ## Bridge contract preview
 

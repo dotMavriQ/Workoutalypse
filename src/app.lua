@@ -3,6 +3,7 @@ local EventLog = require('src.analytics.event_log')
 local Calibration = require('src.input.calibration')
 local BridgeClient = require('src.hardware.bridge_client')
 local BridgeProtocol = require('src.hardware.bridge_protocol')
+local SceneFlow = require('src.shell.scene_flow')
 local Layout = require('src.ui.layout')
 
 local App = {}
@@ -37,6 +38,20 @@ local DEBUG_SAMPLE_TENSIONS = {
   0.66,
 }
 
+local DEFAULT_CALIBRATION_PROFILE = {
+  neutral = 0.5,
+  compress = 0.2,
+  expand = 0.8,
+  hold_tolerance = 0.08,
+}
+
+local CALIBRATION_STEP_LINES = {
+  '1. Neutral posture locked for the current shell.',
+  '2. Comfortable compress and expand targets are preloaded.',
+  '3. Hold tolerance is fixed for the shell preview.',
+  '4. The dedicated calibration issue will replace this placeholder with guided capture.',
+}
+
 local function clone_encounter()
   return {
     enemy = {
@@ -46,6 +61,15 @@ local function clone_encounter()
     player = {
       max_hp = ENCOUNTER.player.max_hp,
     },
+  }
+end
+
+local function clone_calibration_profile()
+  return {
+    neutral = DEFAULT_CALIBRATION_PROFILE.neutral,
+    compress = DEFAULT_CALIBRATION_PROFILE.compress,
+    expand = DEFAULT_CALIBRATION_PROFILE.expand,
+    hold_tolerance = DEFAULT_CALIBRATION_PROFILE.hold_tolerance,
   }
 end
 
@@ -81,23 +105,17 @@ local function status_lines(app)
   local bridge = BridgeClient.status_summary(app.bridge)
 
   return {
-    'A/G = command   1/2/3 = grade   R = reset session',
+    'Scene: ' .. app.flow.current .. '   R = reset session',
     'C = cycle bridge state   V = inject sample   X = inject bridge error',
     string.format('Bridge: %s  Samples: %d  Last: %s', bridge.connection_state, bridge.samples_received, format_sample(bridge)),
     'Motion: ' .. (app.last_motion or 'none') .. '  Error: ' .. format_error(bridge),
-    'Phase: ' .. app.state.phase .. '  Last result: ' .. (app.state.last_grade or 'none'),
+    'History length: ' .. #app.flow.history .. '  Events: ' .. #app.log.events,
   }
 end
 
 function App.new()
   local self = setmetatable({}, App)
 
-  self.calibration = Calibration.new({
-    neutral = 0.5,
-    compress = 0.2,
-    expand = 0.8,
-    hold_tolerance = 0.08,
-  })
   self.debug_bridge_state_index = 1
   self.debug_sample_index = 1
 
@@ -122,8 +140,12 @@ end
 
 function App:reset_session()
   self.log = EventLog.new('preview-session')
+  self.flow = SceneFlow.new(self.log)
   self.bridge = BridgeClient.new(self.log)
+  self.calibration = Calibration.new(clone_calibration_profile())
   self.last_motion = nil
+  self.summary = nil
+  self.grade_history = {}
   self.debug_bridge_state_index = 1
   self.debug_sample_index = 1
   self:push_bridge_line(
@@ -131,11 +153,14 @@ function App:reset_session()
       BridgeProtocol.device_status(self:timestamp_ms(), 'ringcon', 'disconnected', bridge_reason_for('disconnected'))
     )
   )
-  self:reset_battle()
+  EventLog.record(self.log, 'session.reset', {
+    scene = self.flow.current,
+  })
 end
 
 function App:reset_battle()
   self.state = BattleModel.new(clone_encounter())
+  self.grade_history = {}
   EventLog.record(self.log, 'battle.reset', {
     enemy = self.state.enemy.name,
     player_hp = self.state.player.hp,
@@ -143,6 +168,54 @@ function App:reset_battle()
 end
 
 function App:update(_dt)
+end
+
+function App:enter_calibration_scene()
+  SceneFlow.transition(self.flow, 'calibration')
+  EventLog.record(self.log, 'calibration.shell_ready', {
+    compress = self.calibration.compress,
+    expand = self.calibration.expand,
+    hold_tolerance = self.calibration.hold_tolerance,
+    neutral = self.calibration.neutral,
+  })
+end
+
+function App:start_battle_scene()
+  self:reset_battle()
+  SceneFlow.transition(self.flow, 'battle')
+  EventLog.record(self.log, 'battle.started', {
+    enemy = self.state.enemy.name,
+    player_hp = self.state.player.hp,
+  })
+end
+
+function App:enter_summary_scene(outcome)
+  self.summary = {
+    enemy_hp = self.state.enemy.hp,
+    enemy_name = self.state.enemy.name,
+    event_count = #self.log.events,
+    last_grade = self.state.last_grade,
+    outcome = outcome,
+    player_hp = self.state.player.hp,
+    turn = self.state.turn,
+  }
+
+  SceneFlow.transition(self.flow, 'summary')
+  EventLog.record(self.log, 'battle.finished', {
+    enemy_hp = self.summary.enemy_hp,
+    enemy_name = self.summary.enemy_name,
+    grade_count = #self.grade_history,
+    outcome = self.summary.outcome,
+    player_hp = self.summary.player_hp,
+    turn = self.summary.turn,
+  })
+end
+
+function App:return_to_title()
+  SceneFlow.transition(self.flow, 'title')
+  self.summary = nil
+  self.state = nil
+  self.grade_history = {}
 end
 
 function App:cycle_bridge_state()
@@ -197,6 +270,32 @@ function App:keypressed(key)
     return
   end
 
+  if self.flow.current == 'title' then
+    if key == 'return' or key == 'space' then
+      self:enter_calibration_scene()
+    end
+    return
+  end
+
+  if self.flow.current == 'calibration' then
+    if key == 'backspace' then
+      self:return_to_title()
+      return
+    end
+
+    if key == 'return' or key == 'space' then
+      self:start_battle_scene()
+    end
+    return
+  end
+
+  if self.flow.current == 'summary' then
+    if key == 'return' or key == 'space' then
+      self:return_to_title()
+    end
+    return
+  end
+
   if key == 'a' then
     BattleModel.select_command(self.state, 'attack')
     EventLog.record(self.log, 'command.selected', {
@@ -219,6 +318,7 @@ function App:keypressed(key)
 
   if grade and self.state.pending_command then
     BattleModel.apply_grade(self.state, grade)
+    self.grade_history[#self.grade_history + 1] = grade
     EventLog.record(self.log, 'prompt.resolved', {
       command = self.state.last_command,
       grade = grade,
@@ -226,6 +326,15 @@ function App:keypressed(key)
       player_hp = self.state.player.hp,
       turn = self.state.turn,
     })
+
+    if self.state.phase == 'victory' then
+      self:enter_summary_scene('victory')
+      return
+    end
+
+    if self.state.phase == 'defeat' then
+      self:enter_summary_scene('defeat')
+    end
   end
 end
 
@@ -245,12 +354,132 @@ local function draw_lines(lines, start_x, start_y, line_height)
   end
 end
 
-function App:draw()
-  local width, height = love.graphics.getDimensions()
+local function draw_shell_scene(layout, title, subtitle, body_lines, action_lines, footer_lines)
+  draw_panel(layout.header, { 0.14, 0.16, 0.22, 1 })
+  draw_panel(layout.main, { 0.16, 0.11, 0.18, 1 })
+  draw_panel(layout.side, { 0.12, 0.16, 0.17, 1 })
+  draw_panel(layout.footer, { 0.09, 0.11, 0.14, 1 })
+
+  love.graphics.setColor(0.96, 0.97, 1)
+  love.graphics.printf(title, layout.header.x + 24, layout.header.y + 26, layout.header.w - 48, 'center')
+  love.graphics.printf(subtitle, layout.header.x + 24, layout.header.y + 74, layout.header.w - 48, 'center')
+
+  love.graphics.setColor(1, 1, 1)
+  draw_lines(body_lines, layout.main.x + 22, layout.main.y + 22, 28)
+  draw_lines(action_lines, layout.side.x + 22, layout.side.y + 22, 28)
+  draw_lines(footer_lines, layout.footer.x + 20, layout.footer.y + 20, 22)
+end
+
+function App:draw_title_scene(width, height)
+  local layout = Layout.shell(width, height)
+
+  draw_shell_scene(
+    layout,
+    'Workoutalypse',
+    'DIY workout survival RPG shell',
+    {
+      'This preview now boots into an explicit scene flow.',
+      '',
+      'Sequence:',
+      'Title -> Calibration -> Battle -> Summary -> Title',
+      '',
+      'The shell is deterministic and resets to a known baseline.',
+    },
+    {
+      'Title controls',
+      '',
+      '[Enter] Start slice',
+      '[C] Cycle bridge state',
+      '[V] Inject sample',
+      '[X] Inject bridge error',
+      '[R] Reset session',
+    },
+    status_lines(self)
+  )
+end
+
+function App:draw_calibration_scene(width, height)
+  local layout = Layout.shell(width, height)
+
+  draw_shell_scene(
+    layout,
+    'Calibration Shell',
+    'Placeholder calibration scene before guided capture lands',
+    CALIBRATION_STEP_LINES,
+    {
+      'Calibration controls',
+      '',
+      '[Enter] Continue to battle',
+      '[Backspace] Return to title',
+      '[C] Cycle bridge state',
+      '[V] Inject sample',
+      '[X] Inject bridge error',
+    },
+    {
+      string.format('Neutral: %.2f', self.calibration.neutral),
+      string.format('Compress: %.2f', self.calibration.compress),
+      string.format('Expand: %.2f', self.calibration.expand),
+      string.format('Hold tolerance: %.2f', self.calibration.hold_tolerance),
+      '',
+      status_lines(self)[1],
+      status_lines(self)[2],
+      status_lines(self)[3],
+      status_lines(self)[4],
+    }
+  )
+end
+
+function App:draw_summary_scene(width, height)
+  local layout = Layout.shell(width, height)
+  local summary = self.summary or {
+    outcome = 'unknown',
+    turn = 0,
+    player_hp = 0,
+    enemy_hp = 0,
+    enemy_name = 'Unknown',
+    last_grade = 'none',
+    event_count = #self.log.events,
+  }
+
+  draw_shell_scene(
+    layout,
+    'Encounter Summary',
+    'Loop complete; the shell can return cleanly to title',
+    {
+      'Outcome: ' .. summary.outcome,
+      'Enemy: ' .. summary.enemy_name,
+      string.format('Player HP: %d', summary.player_hp),
+      string.format('Enemy HP: %d', summary.enemy_hp),
+      string.format('Turns resolved: %d', summary.turn),
+      'Last grade: ' .. tostring(summary.last_grade),
+      'Grade history: ' .. table.concat(self.grade_history, ', '),
+    },
+    {
+      'Summary controls',
+      '',
+      '[Enter] Return to title',
+      '[R] Reset session',
+      '',
+      'This scene is the stable handoff point',
+      'for future post-battle analytics.',
+    },
+    {
+      'Logged events: ' .. tostring(summary.event_count),
+      'Scene history: ' .. table.concat(self.flow.history, ' -> '),
+      '',
+      status_lines(self)[1],
+      status_lines(self)[2],
+      status_lines(self)[3],
+      status_lines(self)[4],
+    }
+  )
+end
+
+function App:draw_battle_scene(width, height)
   local layout = Layout.battle(width, height)
 
   love.graphics.setColor(0.96, 0.97, 1)
-  love.graphics.printf('Workoutalypse Foundation Preview', 0, 24, width, 'center')
+  love.graphics.printf('Workoutalypse Battle Shell', 0, 24, width, 'center')
 
   draw_panel(layout.enemy, { 0.14, 0.16, 0.22, 1 })
   draw_panel(layout.vitals, { 0.16, 0.11, 0.18, 1 })
@@ -281,12 +510,12 @@ function App:draw()
 
   draw_lines(
     {
-      'Commands',
+      'Battle controls',
       '',
       '[A] Attack',
       '[G] Guard',
       '',
-      'Prompt Grades',
+      'Prompt grades',
       '[1] Fail',
       '[2] Good',
       '[3] Perfect',
@@ -306,6 +535,27 @@ function App:draw()
   )
 
   draw_lines(status_lines(self), layout.log.x + 20, layout.log.y + 18, 20)
+end
+
+function App:draw()
+  local width, height = love.graphics.getDimensions()
+
+  if self.flow.current == 'title' then
+    self:draw_title_scene(width, height)
+    return
+  end
+
+  if self.flow.current == 'calibration' then
+    self:draw_calibration_scene(width, height)
+    return
+  end
+
+  if self.flow.current == 'summary' then
+    self:draw_summary_scene(width, height)
+    return
+  end
+
+  self:draw_battle_scene(width, height)
 end
 
 return App

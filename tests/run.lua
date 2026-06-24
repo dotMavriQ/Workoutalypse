@@ -23,6 +23,7 @@ local suites = {
   (require('tests.test_bridge_protocol')),
   (require('tests.test_calibration')),
   (require('tests.test_event_log')),
+  (require('tests.test_scene_flow')),
 }
 
 for _, suite in ipairs(suites) do

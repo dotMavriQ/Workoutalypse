@@ -15,6 +15,17 @@ The bridge contract is newline-delimited JSON with explicit device status, sampl
 
 Combat logic should be reproducible from logged events alone. Hardware noise, timing jitter, and device-specific quirks should be normalized before they reach combat state.
 
+## Deterministic shell flow
+
+The shell should move through explicit scenes in a stable order:
+
+1. `title`
+2. `calibration`
+3. `battle`
+4. `summary`
+
+Transitions should be explicit, replay-friendly, and resettable to a known baseline.
+
 ## Content model
 
 Game content should stay declarative wherever practical:

@@ -225,7 +225,9 @@ function App:reset_battle()
   self.state = BattleModel.new(Encounters.vertical_slice)
   self.grade_history = {}
   EventLog.record(self.log, 'battle.reset', {
+    encounter_id = self.state.encounter_id,
     enemy = self.state.enemy.name,
+    enemy_hp = self.state.enemy.hp,
     player_hp = self.state.player.hp,
   })
 end
@@ -246,7 +248,9 @@ function App:start_battle_scene()
   self:reset_battle()
   SceneFlow.transition(self.flow, 'battle')
   EventLog.record(self.log, 'battle.started', {
+    encounter_id = self.state.encounter_id,
     enemy = self.state.enemy.name,
+    enemy_hp = self.state.enemy.hp,
     player_hp = self.state.player.hp,
   })
 end

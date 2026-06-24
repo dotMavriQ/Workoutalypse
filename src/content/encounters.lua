@@ -12,6 +12,7 @@ end
 
 local function validate_encounter(encounter)
   assert(type(encounter) == 'table', 'encounter must be a table')
+  ensure_string(encounter.id, 'encounter.id')
   assert(type(encounter.enemy) == 'table', 'encounter.enemy must be a table')
   assert(type(encounter.player) == 'table', 'encounter.player must be a table')
   assert(type(encounter.command_prompts) == 'table', 'encounter.command_prompts must be a table')
@@ -31,6 +32,7 @@ local function validate_encounter(encounter)
 end
 
 Encounters.vertical_slice = validate_encounter({
+  id = 'vertical-slice-encounter',
   enemy = {
     name = 'Dreadmill Rat',
     max_hp = 10,

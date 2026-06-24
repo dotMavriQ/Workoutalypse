@@ -35,6 +35,7 @@ end
 
 function BattleModel.new(encounter)
   return {
+    encounter_id = encounter.id,
     phase = 'command',
     turn = 1,
     command_prompts = encounter.command_prompts,

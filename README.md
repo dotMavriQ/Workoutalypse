@@ -84,6 +84,12 @@ The local bridge contract is newline-delimited JSON. A stub emitter is included:
 lua scripts/bridge_stub.lua
 ```
 
+Replay a raw session log into a deterministic summary:
+
+```bash
+lua scripts/replay_session.lua path/to/session.jsonl
+```
+
 ## Prompt grading contract
 
 Attack and Guard prompts are defined as declarative Lua content. Each prompt specifies:

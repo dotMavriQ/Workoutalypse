@@ -27,6 +27,7 @@ local suites = {
   (require('tests.test_event_log')),
   (require('tests.test_layout')),
   (require('tests.test_scene_flow')),
+  (require('tests.test_session_replay')),
 }
 
 for _, suite in ipairs(suites) do

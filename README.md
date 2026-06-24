@@ -66,4 +66,15 @@ bash scripts/check-public-docs.sh
 - `A` selects **Attack**
 - `G` selects **Guard**
 - `1`, `2`, `3` resolve the active prompt as **Fail**, **Good**, **Perfect**
+- `C` cycles the bridge connection state preview
+- `V` injects a preview bridge sample line
+- `X` injects a preview bridge error line
 - `R` resets the preview encounter
+
+## Bridge contract preview
+
+The local bridge contract is newline-delimited JSON. A stub emitter is included:
+
+```bash
+lua scripts/bridge_stub.lua
+```

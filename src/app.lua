@@ -1,6 +1,8 @@
 local BattleModel = require('src.combat.battle_model')
 local EventLog = require('src.analytics.event_log')
 local Calibration = require('src.input.calibration')
+local BridgeClient = require('src.hardware.bridge_client')
+local BridgeProtocol = require('src.hardware.bridge_protocol')
 local Layout = require('src.ui.layout')
 
 local App = {}
@@ -22,6 +24,19 @@ local GRADE_KEYS = {
   ['3'] = 'perfect',
 }
 
+local DEBUG_CONNECTION_STATES = {
+  'disconnected',
+  'searching',
+  'ready',
+}
+
+local DEBUG_SAMPLE_TENSIONS = {
+  0.18,
+  0.5,
+  0.83,
+  0.66,
+}
+
 local function clone_encounter()
   return {
     enemy = {
@@ -34,31 +49,89 @@ local function clone_encounter()
   }
 end
 
-local function status_lines(state)
+local function bridge_reason_for(state)
+  if state == 'searching' then
+    return 'Searching for Ring-Con.'
+  end
+
+  if state == 'ready' then
+    return 'Ring-Con stream healthy.'
+  end
+
+  return 'Awaiting bridge startup.'
+end
+
+local function format_sample(summary)
+  if summary.last_sample == nil then
+    return 'none'
+  end
+
+  return string.format('%.2f (#%d)', summary.last_sample.tension, summary.last_sample.sequence)
+end
+
+local function format_error(summary)
+  if summary.last_error == nil then
+    return 'none'
+  end
+
+  return summary.last_error.code .. ': ' .. summary.last_error.message
+end
+
+local function status_lines(app)
+  local bridge = BridgeClient.status_summary(app.bridge)
+
   return {
-    'A = Attack   G = Guard   1/2/3 = Fail/Good/Perfect   R = Reset',
-    'Motion verbs: compress / expand / hold',
-    'Mandatory calibration is represented by a stable sample profile.',
-    'Hardware is expected to flow through an external local bridge process.',
-    'Current phase: ' .. state.phase,
-    'Last result: ' .. (state.last_grade or 'none'),
+    'A/G = command   1/2/3 = grade   R = reset session',
+    'C = cycle bridge state   V = inject sample   X = inject bridge error',
+    string.format('Bridge: %s  Samples: %d  Last: %s', bridge.connection_state, bridge.samples_received, format_sample(bridge)),
+    'Motion: ' .. (app.last_motion or 'none') .. '  Error: ' .. format_error(bridge),
+    'Phase: ' .. app.state.phase .. '  Last result: ' .. (app.state.last_grade or 'none'),
   }
 end
 
 function App.new()
   local self = setmetatable({}, App)
 
-  self.log = EventLog.new('preview-session')
   self.calibration = Calibration.new({
     neutral = 0.5,
     compress = 0.2,
     expand = 0.8,
     hold_tolerance = 0.08,
   })
+  self.debug_bridge_state_index = 1
+  self.debug_sample_index = 1
 
-  self:reset_battle()
+  self:reset_session()
 
   return self
+end
+
+function App:timestamp_ms()
+  return math.floor(love.timer.getTime() * 1000)
+end
+
+function App:push_bridge_line(line)
+  local message = BridgeClient.push_line(self.bridge, line)
+
+  if message.kind == 'sample' then
+    self.last_motion = Calibration.classify(self.calibration, message.tension)
+  end
+
+  return message
+end
+
+function App:reset_session()
+  self.log = EventLog.new('preview-session')
+  self.bridge = BridgeClient.new(self.log)
+  self.last_motion = nil
+  self.debug_bridge_state_index = 1
+  self.debug_sample_index = 1
+  self:push_bridge_line(
+    BridgeProtocol.encode_line(
+      BridgeProtocol.device_status(self:timestamp_ms(), 'ringcon', 'disconnected', bridge_reason_for('disconnected'))
+    )
+  )
+  self:reset_battle()
 end
 
 function App:reset_battle()
@@ -72,10 +145,55 @@ end
 function App:update(_dt)
 end
 
+function App:cycle_bridge_state()
+  self.debug_bridge_state_index = (self.debug_bridge_state_index % #DEBUG_CONNECTION_STATES) + 1
+
+  local state = DEBUG_CONNECTION_STATES[self.debug_bridge_state_index]
+
+  self:push_bridge_line(
+    BridgeProtocol.encode_line(
+      BridgeProtocol.device_status(self:timestamp_ms(), 'ringcon', state, bridge_reason_for(state))
+    )
+  )
+end
+
+function App:inject_sample()
+  local tension = DEBUG_SAMPLE_TENSIONS[self.debug_sample_index]
+  self.debug_sample_index = (self.debug_sample_index % #DEBUG_SAMPLE_TENSIONS) + 1
+
+  self:push_bridge_line(
+    BridgeProtocol.encode_line(
+      BridgeProtocol.sample(self:timestamp_ms(), self.bridge.samples_received + 1, tension, 'ringcon')
+    )
+  )
+end
+
+function App:inject_error()
+  self:push_bridge_line(
+    BridgeProtocol.encode_line(
+      BridgeProtocol.bridge_error(self:timestamp_ms(), 'BRIDGE_TIMEOUT', 'Bridge heartbeat timed out.', false)
+    )
+  )
+end
+
 function App:keypressed(key)
   if key == 'r' then
-    self.log = EventLog.new('preview-session')
-    self:reset_battle()
+    self:reset_session()
+    return
+  end
+
+  if key == 'c' then
+    self:cycle_bridge_state()
+    return
+  end
+
+  if key == 'v' then
+    self:inject_sample()
+    return
+  end
+
+  if key == 'x' then
+    self:inject_error()
     return
   end
 
@@ -187,7 +305,7 @@ function App:draw()
     'center'
   )
 
-  draw_lines(status_lines(self.state), layout.log.x + 20, layout.log.y + 20, 26)
+  draw_lines(status_lines(self), layout.log.x + 20, layout.log.y + 18, 20)
 end
 
 return App

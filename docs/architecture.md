@@ -9,6 +9,8 @@ Workoutalypse is split into two runtime concerns:
 
 The game application owns simulation, UI, content, analytics, and replay behavior. The bridge owns volatile device-facing work and emits normalized samples into the game.
 
+The bridge contract is newline-delimited JSON with explicit device status, sample, and error messages. The game should treat transport as a stream of framed lines rather than binding itself to one specific local transport implementation too early.
+
 ## Deterministic combat
 
 Combat logic should be reproducible from logged events alone. Hardware noise, timing jitter, and device-specific quirks should be normalized before they reach combat state.

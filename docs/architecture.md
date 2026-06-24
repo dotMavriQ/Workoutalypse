@@ -1,0 +1,29 @@
+# Architecture
+
+## Runtime boundary
+
+Workoutalypse is split into two runtime concerns:
+
+1. the **LÖVE game application**
+2. a separate **local hardware bridge**
+
+The game application owns simulation, UI, content, analytics, and replay behavior. The bridge owns volatile device-facing work and emits normalized samples into the game.
+
+## Deterministic combat
+
+Combat logic should be reproducible from logged events alone. Hardware noise, timing jitter, and device-specific quirks should be normalized before they reach combat state.
+
+## Content model
+
+Game content should stay declarative wherever practical:
+
+- encounters
+- prompts
+- move definitions
+- UI text
+
+That keeps tuning work low-risk and reviewable.
+
+## Logging
+
+Session events are append-only and exportable as JSONL. Derived metrics should be produced from raw events rather than replacing them.

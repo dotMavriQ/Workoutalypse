@@ -1,0 +1,34 @@
+package.path = './?.lua;./?/init.lua;' .. package.path
+
+local total = 0
+local failures = 0
+
+local function run_case(name, fn)
+  total = total + 1
+
+  local ok, err = pcall(fn)
+
+  if not ok then
+    failures = failures + 1
+    io.stderr:write('FAIL: ' .. name .. '\n' .. err .. '\n')
+    return
+  end
+
+  io.write('PASS: ' .. name .. '\n')
+end
+
+local suites = {
+  (require('tests.test_battle_model')),
+  (require('tests.test_calibration')),
+  (require('tests.test_event_log')),
+}
+
+for _, suite in ipairs(suites) do
+  suite(run_case)
+end
+
+if failures > 0 then
+  error(string.format('%d of %d tests failed', failures, total))
+end
+
+io.write(string.format('All %d tests passed\n', total))

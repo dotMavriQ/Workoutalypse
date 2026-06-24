@@ -1,0 +1,27 @@
+name: Task
+description: Infrastructure, docs, tooling, or non-player-facing work.
+title: "[Task]: "
+labels:
+  - type/chore
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: State the concrete result this task should produce.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Call out what is included and what is intentionally excluded.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List the conditions that make this task done.
+    validations:
+      required: true

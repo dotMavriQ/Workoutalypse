@@ -1,0 +1,33 @@
+name: Vertical slice feature
+description: Player-facing work for the current slice.
+title: "[Slice]: "
+labels:
+  - type/feature
+  - slice/v1
+body:
+  - type: textarea
+    id: player_outcome
+    attributes:
+      label: Player outcome
+      description: Describe what the player can now do, feel, or understand.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use clear, testable criteria.
+    validations:
+      required: true
+  - type: textarea
+    id: analytics
+    attributes:
+      label: Observable signals
+      description: List the events, metrics, or replay details that should confirm the feature works.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and risks
+      description: Note blockers, sequencing, and rollback risk.

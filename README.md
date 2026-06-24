@@ -1,0 +1,69 @@
+# Workoutalypse
+
+Workoutalypse is a DIY workout survival RPG in **Lua + LÖVE**. The target feel is an Earthbound-style RPG flow with short motion microgames deciding attack and guard outcomes.
+
+## Vertical slice focus
+
+The first playable slice is deliberately narrow:
+
+- one overworld handoff into battle
+- one enemy encounter
+- one attack prompt
+- one guard prompt
+- lightweight calibration before combat
+- graded results: **Fail / Good / Perfect**
+- deterministic event logging for replay and tuning
+
+## Design guardrails
+
+- **Motion clarity and safety come first.**
+- **Combat stays deterministic and replayable.**
+- **Game logic and hardware I/O stay separated.**
+- **UI scales cleanly at native desktop resolutions.**
+- **Content stays data-driven in plain Lua tables.**
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `main.lua` | LÖVE entry point |
+| `src/app.lua` | App shell and preview loop |
+| `src/combat/` | Deterministic combat state |
+| `src/input/` | Calibration and motion classification |
+| `src/analytics/` | Event logging and JSONL export |
+| `src/hardware/` | Hardware bridge protocol contract |
+| `src/ui/` | Layout tokens and battle composition helpers |
+| `tests/` | Deterministic simulation tests |
+| `docs/` | Public architecture and UI notes |
+| `.github/` | CI, templates, and PR workflow |
+
+## Running locally
+
+1. Install [LÖVE 11.x](https://love2d.org/).
+2. Launch the prototype shell:
+
+   ```bash
+   love .
+   ```
+
+3. Run deterministic checks:
+
+   ```bash
+   lua tests/run.lua
+   ```
+
+## Local quality checks
+
+```bash
+stylua --check .
+selene .
+lua tests/run.lua
+bash scripts/check-public-docs.sh
+```
+
+## Current prototype controls
+
+- `A` selects **Attack**
+- `G` selects **Guard**
+- `1`, `2`, `3` resolve the active prompt as **Fail**, **Good**, **Perfect**
+- `R` resets the preview encounter

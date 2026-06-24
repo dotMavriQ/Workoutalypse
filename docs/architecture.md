@@ -11,6 +11,8 @@ The game application owns simulation, UI, content, analytics, and replay behavio
 
 The bridge contract is newline-delimited JSON with explicit device status, sample, and error messages. The game should treat transport as a stream of framed lines rather than binding itself to one specific local transport implementation too early.
 
+Breaking bridge contract changes should bump the protocol version and update replay fixtures, bridge docs, and bridge producers in the same change.
+
 ## Deterministic combat
 
 Combat logic should be reproducible from logged events alone. Hardware noise, timing jitter, and device-specific quirks should be normalized before they reach combat state.
@@ -48,3 +50,7 @@ Session events are append-only and exportable as JSONL. Derived metrics should b
 Replay and summary analysis should rebuild from raw JSONL events rather than depending on live runtime objects. That keeps recorded sessions inspectable, portable, and deterministic.
 
 The post-battle summary scene should consume replay-derived totals so the player-facing result screen and offline analytics are reading from the same event source.
+
+## Decision records
+
+Stable architectural decisions live under `docs/adr/`. Update the relevant record when changing a durable contract instead of relying on branch lore.

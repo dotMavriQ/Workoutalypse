@@ -30,4 +30,11 @@ body:
     id: dependencies
     attributes:
       label: Dependencies and risks
-      description: Note blockers, sequencing, and rollback risk.
+      description: Note blockers, sequencing, rollback risk, and the systems or contracts most likely to move.
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation plan
+      description: List the deterministic checks, replay evidence, and any required hardware certification steps.
+    validations:
+      required: true

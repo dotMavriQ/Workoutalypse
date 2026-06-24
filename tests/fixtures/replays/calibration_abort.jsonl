@@ -1,0 +1,8 @@
+{"index":1,"payload":{"from":null,"scene":"title"},"session_id":"calibration-abort","type":"shell.scene_entered"}
+{"index":2,"payload":{"from":"title","scene":"calibration"},"session_id":"calibration-abort","type":"shell.scene_entered"}
+{"index":3,"payload":{"steps":4},"session_id":"calibration-abort","type":"calibration.started"}
+{"index":4,"payload":{"sequence":1,"step":"neutral","tension":0.5},"session_id":"calibration-abort","type":"calibration.step_captured"}
+{"index":5,"payload":{"sequence":2,"step":"compress","tension":0.74},"session_id":"calibration-abort","type":"calibration.step_captured"}
+{"index":6,"payload":{"sequence":3,"step":"expand","tension":0.66},"session_id":"calibration-abort","type":"calibration.step_captured"}
+{"index":7,"payload":{"reason":"expand must exceed neutral"},"session_id":"calibration-abort","type":"calibration.failed"}
+{"index":8,"payload":{"from":"calibration","scene":"title"},"session_id":"calibration-abort","type":"shell.scene_entered"}

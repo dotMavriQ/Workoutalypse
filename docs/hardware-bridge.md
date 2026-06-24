@@ -10,6 +10,12 @@ The hardware bridge isolates device-facing volatility from the deterministic LÖ
 - Each line is a single JSON object.
 - Every message includes `protocol_version` and `timestamp_ms`.
 
+## Compatibility policy
+
+- Additive fields may ship inside the current protocol version if existing consumers remain valid.
+- Breaking field, meaning, or lifecycle changes must bump `protocol_version`.
+- Bridge producers, game-side validation, docs, and replay fixtures should move together in the same pull request.
+
 ## Message kinds
 
 ### Device status
@@ -116,3 +122,7 @@ WORKOUTALYPSE_BRIDGE_SOURCE=/tmp/workoutalypse-bridge.ndjson love .
 - If no paired right Joy-Con is found, the bridge stays in `searching`.
 - If Ring-Con init fails, the bridge emits `error` and retries discovery.
 - The current bridge is Linux-desktop focused and intentionally minimal: right Joy-Con strain first, leg-strap support later.
+
+## Certification
+
+Use `docs/hardware-certification.md` to sign off hardware-facing changes before treating them as slice-ready.

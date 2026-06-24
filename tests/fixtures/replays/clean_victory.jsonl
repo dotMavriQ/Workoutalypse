@@ -1,0 +1,18 @@
+{"index":1,"payload":{"from":null,"scene":"title"},"session_id":"clean-victory","type":"shell.scene_entered"}
+{"index":2,"payload":{"from":"title","scene":"calibration"},"session_id":"clean-victory","type":"shell.scene_entered"}
+{"index":3,"payload":{"steps":4},"session_id":"clean-victory","type":"calibration.started"}
+{"index":4,"payload":{"sequence":1,"step":"neutral","tension":0.5},"session_id":"clean-victory","type":"calibration.step_captured"}
+{"index":5,"payload":{"sequence":2,"step":"compress","tension":0.2},"session_id":"clean-victory","type":"calibration.step_captured"}
+{"index":6,"payload":{"sequence":3,"step":"expand","tension":0.82},"session_id":"clean-victory","type":"calibration.step_captured"}
+{"index":7,"payload":{"sequence":4,"step":"hold","tension":0.5},"session_id":"clean-victory","type":"calibration.step_captured"}
+{"index":8,"payload":{"compress":0.2,"expand":0.82,"hold_tolerance":0.05,"neutral":0.5},"session_id":"clean-victory","type":"calibration.completed"}
+{"index":9,"payload":{"from":"calibration","scene":"battle"},"session_id":"clean-victory","type":"shell.scene_entered"}
+{"index":10,"payload":{"encounter_id":"vertical-slice-encounter","enemy":"Dreadmill Rat","enemy_hp":10,"player_hp":12},"session_id":"clean-victory","type":"battle.started"}
+{"index":11,"payload":{"command":"attack","prompt_id":"attack-basic","prompt_motion":"compress","turn":1},"session_id":"clean-victory","type":"command.selected"}
+{"index":12,"payload":{"command":"attack","enemy_hp":7,"enemy_hp_delta":-3,"grade":"good","player_hp":12,"player_hp_delta":0,"prompt_id":"attack-basic","prompt_motion":"compress","turn":2},"session_id":"clean-victory","type":"prompt.resolved"}
+{"index":13,"payload":{"command":"guard","prompt_id":"guard-basic","prompt_motion":"hold","turn":2},"session_id":"clean-victory","type":"command.selected"}
+{"index":14,"payload":{"command":"guard","enemy_hp":7,"enemy_hp_delta":0,"grade":"perfect","player_hp":12,"player_hp_delta":0,"prompt_id":"guard-basic","prompt_motion":"hold","turn":3},"session_id":"clean-victory","type":"prompt.resolved"}
+{"index":15,"payload":{"command":"attack","prompt_id":"attack-basic","prompt_motion":"compress","turn":3},"session_id":"clean-victory","type":"command.selected"}
+{"index":16,"payload":{"command":"attack","enemy_hp":0,"enemy_hp_delta":-7,"grade":"perfect","player_hp":12,"player_hp_delta":0,"prompt_id":"attack-basic","prompt_motion":"compress","turn":4},"session_id":"clean-victory","type":"prompt.resolved"}
+{"index":17,"payload":{"enemy_hp":0,"enemy_name":"Dreadmill Rat","grade_count":3,"outcome":"victory","player_hp":12,"turn":4},"session_id":"clean-victory","type":"battle.finished"}
+{"index":18,"payload":{"calibration_completed":true,"event_count":17,"grade_counts":{"fail":0,"good":1,"perfect":2},"next_step":"Return to title or restart the slice for another clean run.","outcome":"victory","prompt_count":3},"session_id":"clean-victory","type":"summary.presented"}

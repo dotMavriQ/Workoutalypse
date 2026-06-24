@@ -14,7 +14,7 @@ jobs:
       - uses: JohnnyMorganz/stylua-action@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          version: latest
+          version: 2.5.2
           args: --check .
 
   lint:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Selene
-        run: cargo install selene --locked
+        run: cargo install selene --version 0.31.0 --locked
       - name: Run Selene
         run: selene .
 
@@ -35,6 +35,20 @@ jobs:
           luaVersion: '5.1'
       - name: Run deterministic tests
         run: lua tests/run.lua
+      - name: Check Lua syntax
+        run: find . -name '*.lua' -print0 | xargs -0 -n1 luac -p
+
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile bridge script
+        run: python -m py_compile scripts/ringcon_bridge.py
+      - name: Check bridge CLI
+        run: python scripts/ringcon_bridge.py --help >/dev/null
 
   docs:
     runs-on: ubuntu-latest

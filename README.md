@@ -57,11 +57,10 @@ The first playable slice is deliberately narrow:
 ## Local quality checks
 
 ```bash
-stylua --check .
-selene .
-lua tests/run.lua
-bash scripts/check-public-docs.sh
+make check
 ```
+
+That runs formatting checks, static linting, deterministic replay-aware tests, Lua syntax checks, the Python bridge smoke gate, and public-surface sanity checks.
 
 ## Current prototype controls
 
@@ -110,6 +109,8 @@ source .venv-bridge/bin/activate
 pip install -r scripts/requirements-ringcon-bridge.txt
 python scripts/ringcon_bridge.py --output /tmp/workoutalypse-bridge.ndjson
 ```
+
+See `docs/hardware-certification.md` for the manual certification matrix before calling a hardware change slice-ready.
 
 ## Prompt grading contract
 

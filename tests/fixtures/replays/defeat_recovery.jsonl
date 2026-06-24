@@ -1,0 +1,23 @@
+{"index":1,"payload":{"from":null,"scene":"title"},"session_id":"defeat-recovery","type":"shell.scene_entered"}
+{"index":2,"payload":{"from":"title","scene":"calibration"},"session_id":"defeat-recovery","type":"shell.scene_entered"}
+{"index":3,"payload":{"steps":4},"session_id":"defeat-recovery","type":"calibration.started"}
+{"index":4,"payload":{"sequence":1,"step":"neutral","tension":0.48},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":5,"payload":{"sequence":2,"step":"compress","tension":0.7},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":6,"payload":{"sequence":3,"step":"expand","tension":0.6},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":7,"payload":{"sequence":4,"step":"hold","tension":0.49},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":8,"payload":{"reason":"expand must exceed neutral"},"session_id":"defeat-recovery","type":"calibration.failed"}
+{"index":9,"payload":{},"session_id":"defeat-recovery","type":"calibration.restarted"}
+{"index":10,"payload":{"sequence":1,"step":"neutral","tension":0.48},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":11,"payload":{"sequence":2,"step":"compress","tension":0.21},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":12,"payload":{"sequence":3,"step":"expand","tension":0.79},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":13,"payload":{"sequence":4,"step":"hold","tension":0.5},"session_id":"defeat-recovery","type":"calibration.step_captured"}
+{"index":14,"payload":{"compress":0.21,"expand":0.79,"hold_tolerance":0.05,"neutral":0.48},"session_id":"defeat-recovery","type":"calibration.completed"}
+{"index":15,"payload":{"from":"calibration","scene":"battle"},"session_id":"defeat-recovery","type":"shell.scene_entered"}
+{"index":16,"payload":{"encounter_id":"vertical-slice-encounter","enemy":"Dreadmill Rat","enemy_hp":10,"player_hp":12},"session_id":"defeat-recovery","type":"battle.started"}
+{"index":17,"payload":{"command":"guard","prompt_id":"guard-basic","prompt_motion":"hold","turn":1},"session_id":"defeat-recovery","type":"command.selected"}
+{"index":18,"payload":{"command":"guard","enemy_hp":10,"enemy_hp_delta":0,"grade":"fail","player_hp":8,"player_hp_delta":-4,"prompt_id":"guard-basic","prompt_motion":"hold","turn":2},"session_id":"defeat-recovery","type":"prompt.resolved"}
+{"index":19,"payload":{"command":"attack","prompt_id":"attack-basic","prompt_motion":"compress","turn":2},"session_id":"defeat-recovery","type":"command.selected"}
+{"index":20,"payload":{"command":"attack","enemy_hp":8,"enemy_hp_delta":-2,"grade":"good","player_hp":8,"player_hp_delta":0,"prompt_id":"attack-basic","prompt_motion":"compress","turn":3},"session_id":"defeat-recovery","type":"prompt.resolved"}
+{"index":21,"payload":{"command":"guard","prompt_id":"guard-basic","prompt_motion":"hold","turn":3},"session_id":"defeat-recovery","type":"command.selected"}
+{"index":22,"payload":{"command":"guard","enemy_hp":8,"enemy_hp_delta":0,"grade":"fail","player_hp":0,"player_hp_delta":-8,"prompt_id":"guard-basic","prompt_motion":"hold","turn":4},"session_id":"defeat-recovery","type":"prompt.resolved"}
+{"index":23,"payload":{"enemy_hp":8,"enemy_name":"Dreadmill Rat","grade_count":3,"outcome":"defeat","player_hp":0,"turn":4},"session_id":"defeat-recovery","type":"battle.finished"}

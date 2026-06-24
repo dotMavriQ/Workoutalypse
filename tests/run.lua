@@ -28,6 +28,7 @@ local suites = {
   (require('tests.test_combat_prompts')),
   (require('tests.test_event_log')),
   (require('tests.test_layout')),
+  (require('tests.test_replay_fixtures')),
   (require('tests.test_scene_flow')),
   (require('tests.test_session_replay')),
 }

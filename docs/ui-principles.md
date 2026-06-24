@@ -4,6 +4,17 @@
 
 The interface should scale cleanly across native desktop resolutions. Layout should be driven by anchors, spacing tokens, and panel rules rather than a fixed low-resolution backbuffer.
 
+## Theme direction
+
+The UI should feel like a classic console RPG conversation and battle interface without directly copying any specific game's assets. The current direction is:
+
+- dark navy window fills with bright double-border framing
+- warm paper-colored text over cool blue surfaces
+- a licensed original retro font for all shell-facing UI text
+- strong box hierarchy before decorative illustration
+
+This keeps the shell readable, nostalgic, and legally clean.
+
 ## Battle composition
 
 The battle view has four durable regions:

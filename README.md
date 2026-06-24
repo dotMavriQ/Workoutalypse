@@ -35,6 +35,7 @@ The first playable slice is deliberately narrow:
 | `src/hardware/` | Hardware bridge protocol contract |
 | `src/shell/` | Deterministic scene flow shell |
 | `src/ui/` | Layout tokens and battle composition helpers |
+| `assets/` | Bundled presentation assets such as fonts |
 | `tests/` | Deterministic simulation tests |
 | `docs/` | Public architecture and UI notes |
 | `.github/` | CI, templates, and PR workflow |
@@ -126,6 +127,10 @@ That keeps combat grading deterministic while letting prompt tuning live in data
 ## Battle UI goals
 
 The battle shell keeps enemy read space, player vitals, command state, and prompt focus visible at the same time. Prompt motion, outcome tiers, recent combat results, and a live tension read stay readable without collapsing the rest of the battle context.
+
+## Typography and windowing
+
+The current shell uses the bundled **VT323** font under the SIL Open Font License (`assets/fonts/VT323-OFL.txt`) as an original retro-inspired text direction. The goal is classic RPG readability and personality without directly copying Earthbound or any other game's proprietary UI assets.
 
 ## Summary screen goals
 

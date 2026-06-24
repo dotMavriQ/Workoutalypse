@@ -31,6 +31,7 @@ local suites = {
   (require('tests.test_replay_fixtures')),
   (require('tests.test_scene_flow')),
   (require('tests.test_session_replay')),
+  (require('tests.test_text_layout')),
 }
 
 for _, suite in ipairs(suites) do

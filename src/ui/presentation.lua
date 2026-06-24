@@ -1,59 +1,76 @@
+local TextLayout = require('src.ui.text_layout')
+
 local Presentation = {}
+local FONT_PATH = 'assets/fonts/VT323-Regular.ttf'
+local assets = nil
+
+Presentation.palette = {
+  ink = { 0.08, 0.1, 0.14, 1 },
+  paper = { 0.97, 0.95, 0.89, 1 },
+  text = { 0.95, 0.95, 0.92, 1 },
+  text_soft = { 0.82, 0.85, 0.91, 1 },
+  text_dim = { 0.71, 0.75, 0.82, 1 },
+  shadow = { 0, 0, 0, 1 },
+  border_outer = { 0.96, 0.95, 0.88, 1 },
+  border_inner = { 0.46, 0.67, 0.91, 1 },
+  fill_deep = { 0.09, 0.12, 0.2, 0.96 },
+  fill_mid = { 0.11, 0.14, 0.24, 0.96 },
+}
 
 Presentation.styles = {
   shell_header = {
-    accent = { 0.57, 0.45, 0.94, 1 },
-    border = { 0.86, 0.86, 0.94, 0.22 },
-    fill = { 0.14, 0.16, 0.24, 0.94 },
-    highlight = { 0.92, 0.93, 1, 0.06 },
+    accent = { 0.74, 0.67, 0.94, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.1, 0.12, 0.2, 0.97 },
+    highlight = { 0.24, 0.31, 0.46, 0.4 },
   },
   shell_main = {
-    accent = { 0.38, 0.74, 0.92, 1 },
-    border = { 0.86, 0.86, 0.94, 0.2 },
-    fill = { 0.16, 0.11, 0.18, 0.94 },
-    highlight = { 1, 1, 1, 0.04 },
+    accent = { 0.49, 0.72, 0.95, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.08, 0.11, 0.18, 0.97 },
+    highlight = { 0.22, 0.28, 0.42, 0.4 },
   },
   shell_side = {
-    accent = { 0.42, 0.8, 0.56, 1 },
-    border = { 0.86, 0.86, 0.94, 0.2 },
-    fill = { 0.12, 0.16, 0.17, 0.94 },
-    highlight = { 1, 1, 1, 0.04 },
+    accent = { 0.52, 0.82, 0.68, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.08, 0.11, 0.18, 0.97 },
+    highlight = { 0.22, 0.28, 0.42, 0.4 },
   },
   shell_footer = {
-    accent = { 0.94, 0.73, 0.38, 1 },
-    border = { 0.86, 0.86, 0.94, 0.18 },
-    fill = { 0.09, 0.11, 0.14, 0.96 },
-    highlight = { 1, 1, 1, 0.03 },
+    accent = { 0.98, 0.83, 0.48, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.08, 0.11, 0.18, 0.97 },
+    highlight = { 0.22, 0.28, 0.42, 0.4 },
   },
   enemy = {
-    accent = { 0.88, 0.3, 0.36, 1 },
-    border = { 0.98, 0.82, 0.86, 0.24 },
-    fill = { 0.14, 0.16, 0.22, 0.95 },
-    highlight = { 1, 1, 1, 0.05 },
+    accent = { 0.94, 0.49, 0.53, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.1, 0.12, 0.2, 0.97 },
+    highlight = { 0.24, 0.31, 0.46, 0.4 },
   },
   vitals = {
-    accent = { 0.35, 0.78, 0.52, 1 },
-    border = { 0.84, 0.94, 0.88, 0.22 },
-    fill = { 0.16, 0.11, 0.18, 0.95 },
-    highlight = { 1, 1, 1, 0.04 },
+    accent = { 0.49, 0.87, 0.63, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.1, 0.12, 0.2, 0.97 },
+    highlight = { 0.24, 0.31, 0.46, 0.4 },
   },
   commands = {
-    accent = { 0.38, 0.74, 0.92, 1 },
-    border = { 0.84, 0.9, 0.98, 0.2 },
-    fill = { 0.12, 0.16, 0.17, 0.95 },
-    highlight = { 1, 1, 1, 0.04 },
+    accent = { 0.49, 0.72, 0.95, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.1, 0.12, 0.2, 0.97 },
+    highlight = { 0.24, 0.31, 0.46, 0.4 },
   },
   prompt = {
-    accent = { 0.94, 0.73, 0.38, 1 },
-    border = { 1, 0.93, 0.78, 0.24 },
-    fill = { 0.23, 0.18, 0.12, 0.92 },
-    highlight = { 1, 0.96, 0.88, 0.05 },
+    accent = { 0.98, 0.83, 0.48, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.1, 0.12, 0.2, 0.97 },
+    highlight = { 0.24, 0.31, 0.46, 0.4 },
   },
   log = {
-    accent = { 0.57, 0.45, 0.94, 1 },
-    border = { 0.86, 0.86, 0.94, 0.18 },
-    fill = { 0.09, 0.11, 0.14, 0.96 },
-    highlight = { 1, 1, 1, 0.03 },
+    accent = { 0.74, 0.67, 0.94, 1 },
+    border = { 0.92, 0.92, 0.96, 0.96 },
+    fill = { 0.08, 0.11, 0.18, 0.97 },
+    highlight = { 0.22, 0.28, 0.42, 0.4 },
   },
 }
 
@@ -95,6 +112,82 @@ end
 
 local function set_color(color, alpha_scale)
   love.graphics.setColor(color[1], color[2], color[3], (color[4] or 1) * (alpha_scale or 1))
+end
+
+local function build_font(size)
+  local font = love.graphics.newFont(FONT_PATH, size)
+  font:setFilter('nearest', 'nearest')
+  return font
+end
+
+function Presentation.assets()
+  if assets ~= nil then
+    return assets
+  end
+
+  assets = {
+    fonts = {
+      logo = build_font(64),
+      title = build_font(40),
+      subtitle = build_font(28),
+      body = build_font(26),
+      small = build_font(22),
+      tiny = build_font(18),
+      chip = build_font(22),
+    },
+  }
+
+  return assets
+end
+
+function Presentation.font(role)
+  return Presentation.assets().fonts[role or 'body']
+end
+
+function Presentation.set_font(role)
+  love.graphics.setFont(Presentation.font(role))
+end
+
+function Presentation.line_height(role, extra)
+  return Presentation.font(role):getHeight() + (extra or 4)
+end
+
+function Presentation.set_text_color(kind, alpha_scale)
+  local palette = Presentation.palette
+  local color = palette[kind or 'text'] or palette.text
+  set_color(color, alpha_scale)
+end
+
+function Presentation.print_text(text, x, y, role, kind)
+  Presentation.set_font(role)
+  Presentation.set_text_color(kind)
+  love.graphics.print(text, x, y)
+end
+
+function Presentation.printf_text(text, x, y, width, align, role, kind)
+  Presentation.set_font(role)
+  Presentation.set_text_color(kind)
+  love.graphics.printf(text, x, y, width, align or 'left')
+end
+
+function Presentation.draw_box_lines(x, y, width, height, lines, options)
+  local config = options or {}
+  local role = config.role or 'body'
+  local kind = config.kind or 'text'
+  local align = config.align or 'left'
+  local extra_spacing = config.extra_spacing or 4
+  local line_height = Presentation.line_height(role, extra_spacing)
+  local max_lines = math.max(1, math.floor(height / line_height))
+  local font = Presentation.font(role)
+  local fitted = TextLayout.fit_lines(lines, width, max_lines, function(text)
+    return font:getWidth(text)
+  end)
+
+  for index, line in ipairs(fitted) do
+    Presentation.printf_text(line, x, y + ((index - 1) * line_height), width, align, role, kind)
+  end
+
+  return fitted
 end
 
 function Presentation.motion_label(motion)
@@ -162,14 +255,16 @@ function Presentation.draw_background(width, height, scene)
     love.graphics.line(-80, start_y, width * 0.45, start_y - (height * 0.14))
     love.graphics.line(width * 0.55, start_y + (height * 0.14), width + 80, start_y)
   end
+
+  love.graphics.setLineWidth(1)
 end
 
 function Presentation.draw_panel(rect, style)
   local panel_style = style or Presentation.styles.shell_main
-  local radius = 18
+  local radius = 8
 
-  set_color({ 0, 0, 0, 1 }, 0.24)
-  love.graphics.rectangle('fill', rect.x + 8, rect.y + 10, rect.w, rect.h, radius, radius)
+  set_color(Presentation.palette.shadow, 0.28)
+  love.graphics.rectangle('fill', rect.x + 6, rect.y + 8, rect.w, rect.h, radius, radius)
 
   set_color(panel_style.fill)
   love.graphics.rectangle('fill', rect.x, rect.y, rect.w, rect.h, radius, radius)
@@ -177,63 +272,79 @@ function Presentation.draw_panel(rect, style)
   set_color(panel_style.highlight)
   love.graphics.rectangle(
     'fill',
-    rect.x + 2,
-    rect.y + 2,
-    rect.w - 4,
-    math.max(28, rect.h * 0.18),
-    radius,
-    radius
+    rect.x + 4,
+    rect.y + 4,
+    rect.w - 8,
+    rect.h - 8,
+    radius - 2,
+    radius - 2
+  )
+
+  for stripe = 0, math.floor((rect.h - 12) / 10) do
+    local y = rect.y + 8 + (stripe * 10)
+    set_color(panel_style.accent, stripe % 2 == 0 and 0.06 or 0.03)
+    love.graphics.rectangle('fill', rect.x + 8, y, rect.w - 16, 4)
+  end
+
+  set_color(Presentation.palette.border_outer)
+  love.graphics.setLineWidth(4)
+  love.graphics.rectangle('line', rect.x + 1, rect.y + 1, rect.w - 2, rect.h - 2, radius, radius)
+
+  set_color(Presentation.palette.border_inner)
+  love.graphics.setLineWidth(2)
+  love.graphics.rectangle(
+    'line',
+    rect.x + 7,
+    rect.y + 7,
+    rect.w - 14,
+    rect.h - 14,
+    radius - 4,
+    radius - 4
   )
 
   set_color(panel_style.accent)
-  love.graphics.rectangle('fill', rect.x + 2, rect.y + 2, rect.w - 4, 8, radius, radius)
-
-  set_color(panel_style.border)
-  love.graphics.rectangle('line', rect.x, rect.y, rect.w, rect.h, radius, radius)
-
-  set_color({ 1, 1, 1, 1 }, 0.08)
+  love.graphics.setLineWidth(1)
   love.graphics.rectangle(
     'line',
-    rect.x + 3,
-    rect.y + 3,
-    rect.w - 6,
-    rect.h - 6,
-    radius - 3,
-    radius - 3
+    rect.x + 11,
+    rect.y + 11,
+    rect.w - 22,
+    rect.h - 22,
+    radius - 6,
+    radius - 6
   )
+  love.graphics.setLineWidth(1)
 end
 
 function Presentation.draw_meter(x, y, width, height, ratio, fill_color, label)
-  set_color({ 0, 0, 0, 1 }, 0.18)
+  set_color(Presentation.palette.shadow, 0.18)
   love.graphics.rectangle('fill', x + 4, y + 6, width, height, 12, 12)
 
-  set_color({ 1, 1, 1, 1 }, 0.08)
+  set_color({ 0.14, 0.17, 0.28, 1 }, 0.95)
   love.graphics.rectangle('fill', x, y, width, height, 12, 12)
 
   set_color(fill_color, 0.96)
   love.graphics.rectangle('fill', x, y, math.floor(width * ratio), height, 12, 12)
 
-  set_color({ 1, 1, 1, 1 }, 0.18)
+  set_color(Presentation.palette.border_outer, 0.4)
   love.graphics.rectangle('line', x, y, width, height, 12, 12)
 
-  set_color({ 1, 1, 1, 1 }, 0.96)
-  love.graphics.print(label, x + 12, y + 8)
+  Presentation.print_text(label, x + 12, y + 6, 'small', 'paper')
 end
 
 function Presentation.draw_chip(x, y, text, color)
-  local width = math.max(96, 16 + (#text * 9))
+  local width = math.max(108, 22 + (#text * 10))
 
-  set_color({ 0, 0, 0, 1 }, 0.18)
-  love.graphics.rectangle('fill', x + 4, y + 4, width, 28, 14, 14)
+  set_color(Presentation.palette.shadow, 0.18)
+  love.graphics.rectangle('fill', x + 4, y + 4, width, 32, 10, 10)
 
   set_color(color, 0.96)
-  love.graphics.rectangle('fill', x, y, width, 28, 14, 14)
+  love.graphics.rectangle('fill', x, y, width, 32, 10, 10)
 
-  set_color({ 0.08, 0.09, 0.12, 1 })
-  love.graphics.printf(text, x, y + 7, width, 'center')
+  Presentation.printf_text(text, x, y + 5, width, 'center', 'chip', 'ink')
 
-  set_color({ 1, 1, 1, 1 }, 0.14)
-  love.graphics.rectangle('line', x, y, width, 28, 14, 14)
+  set_color(Presentation.palette.border_outer, 0.42)
+  love.graphics.rectangle('line', x, y, width, 32, 10, 10)
 
   return width
 end
@@ -380,8 +491,7 @@ function Presentation.draw_tension_scale(rect, calibration, sample_tension, curr
     return bottom - (math.max(0, math.min(1, value)) * track_height)
   end
 
-  set_color({ 1, 1, 1, 1 }, 0.92)
-  love.graphics.print('Ring read', rect.x, rect.y)
+  Presentation.print_text('Ring read', rect.x, rect.y, 'small', 'paper')
 
   set_color({ 1, 1, 1, 1 }, 0.08)
   love.graphics.rectangle('fill', track_x - 8, top, 16, track_height, 8, 8)
@@ -406,7 +516,7 @@ function Presentation.draw_tension_scale(rect, calibration, sample_tension, curr
     local y = value_to_y(marker.value)
     set_color(marker.color, 0.94)
     love.graphics.line(track_x - 28, y, track_x + 28, y)
-    love.graphics.print(marker.label, rect.x, y - 7)
+    Presentation.print_text(marker.label, rect.x, y - 8, 'tiny', 'text_soft')
   end
 
   if sample_tension ~= nil then
@@ -414,10 +524,15 @@ function Presentation.draw_tension_scale(rect, calibration, sample_tension, curr
     local marker_color = Presentation.motion_color(current_motion)
     set_color(marker_color, 0.98)
     love.graphics.circle('fill', track_x, sample_y, 7)
-    love.graphics.print(string.format('Sample %.2f', sample_tension), rect.x, bottom + 4)
+    Presentation.print_text(
+      string.format('Sample %.2f', sample_tension),
+      rect.x,
+      bottom + 4,
+      'tiny',
+      'paper'
+    )
   else
-    set_color({ 1, 1, 1, 1 }, 0.72)
-    love.graphics.print('Sample none', rect.x, bottom + 4)
+    Presentation.print_text('Sample none', rect.x, bottom + 4, 'tiny', 'text_dim')
   end
 end
 

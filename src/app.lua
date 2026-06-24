@@ -153,7 +153,7 @@ local function status_lines(app)
 
   return {
     'Scene: ' .. app.flow.current .. '   R = reset session',
-    'C = cycle bridge state   V = inject sample   X = inject bridge error',
+    'C cycle bridge   V sample   X error',
     string.format(
       'Bridge: %s  Samples: %d  Last: %s',
       bridge.connection_state,
@@ -551,47 +551,73 @@ function App:keypressed(key)
   end
 end
 
-local function draw_lines(lines, start_x, start_y, line_height)
-  local y = start_y
-
-  for _, line in ipairs(lines) do
-    love.graphics.print(line, start_x, y)
-    y = y + line_height
-  end
-end
-
 local function draw_shell_scene(layout, title, subtitle, body_lines, action_lines, footer_lines)
   Presentation.draw_panel(layout.header, Presentation.styles.shell_header)
   Presentation.draw_panel(layout.main, Presentation.styles.shell_main)
   Presentation.draw_panel(layout.side, Presentation.styles.shell_side)
   Presentation.draw_panel(layout.footer, Presentation.styles.shell_footer)
 
-  love.graphics.setColor(0.96, 0.97, 1)
-  love.graphics.printf(
+  Presentation.printf_text(
     title,
     layout.header.x + 24,
-    layout.header.y + 26,
+    layout.header.y + 16,
     layout.header.w - 48,
-    'center'
+    'center',
+    'title',
+    'paper'
   )
-  love.graphics.printf(
+  Presentation.printf_text(
     subtitle,
     layout.header.x + 24,
-    layout.header.y + 74,
+    layout.header.y + 60,
     layout.header.w - 48,
-    'center'
+    'center',
+    'subtitle',
+    'text_soft'
   )
 
-  love.graphics.setColor(1, 1, 1)
-  draw_lines(body_lines, layout.main.x + 22, layout.main.y + 22, 28)
-  draw_lines(action_lines, layout.side.x + 22, layout.side.y + 22, 28)
-  draw_lines(footer_lines, layout.footer.x + 20, layout.footer.y + 20, 22)
+  Presentation.draw_box_lines(
+    layout.main.x + 24,
+    layout.main.y + 24,
+    layout.main.w - 48,
+    layout.main.h - 48,
+    body_lines,
+    {
+      role = 'small',
+      kind = 'text',
+      extra_spacing = 4,
+    }
+  )
+  Presentation.draw_box_lines(
+    layout.side.x + 24,
+    layout.side.y + 24,
+    layout.side.w - 48,
+    layout.side.h - 48,
+    action_lines,
+    {
+      role = 'small',
+      kind = 'text',
+      extra_spacing = 4,
+    }
+  )
+  Presentation.draw_box_lines(
+    layout.footer.x + 20,
+    layout.footer.y + 18,
+    layout.footer.w - 40,
+    layout.footer.h - 30,
+    footer_lines,
+    {
+      role = 'tiny',
+      kind = 'text_soft',
+      extra_spacing = 2,
+    }
+  )
 end
 
 function App:draw_title_scene(width, height)
   local layout = Layout.shell(width, height)
 
-  draw_shell_scene(layout, 'Workoutalypse', 'DIY workout survival RPG shell', {
+  draw_shell_scene(layout, 'WORKOUTALYPSE', 'original retro-inspired workout survival rpg shell', {
     'This preview now boots into an explicit scene flow.',
     '',
     'Sequence:',
@@ -604,7 +630,7 @@ function App:draw_title_scene(width, height)
     '[Enter] Start slice',
     '[C] Cycle bridge state',
     '[V] Inject sample',
-    '[X] Inject bridge error',
+    '[X] Inject error',
     '[R] Reset session',
   }, status_lines(self))
 end
@@ -620,7 +646,7 @@ function App:draw_calibration_scene(width, height)
   footer[#footer + 1] = 'Latest sample: ' .. format_sample(bridge)
   footer[#footer + 1] = 'Feedback: ' .. (self.calibration_feedback or 'none')
 
-  draw_shell_scene(layout, 'Calibration Shell', 'Guided one-pass capture before battle starts', {
+  draw_shell_scene(layout, 'CALIBRATION', 'guided capture before the first encounter', {
     'Current step: ' .. (current_detail and current_detail.title or 'Complete'),
     current_detail and current_detail.instruction or 'Calibration is complete.',
     '',
@@ -648,12 +674,12 @@ function App:draw_calibration_scene(width, height)
     '[Backspace] Return to title',
     '[C] Cycle bridge state',
     '[V] Inject sample',
-    '[X] Inject bridge error',
+    '[X] Inject error',
   }, {
     string.format('Neutral: %.2f', self.calibration.neutral),
     string.format('Compress: %.2f', self.calibration.compress),
     string.format('Expand: %.2f', self.calibration.expand),
-    string.format('Hold tolerance: %.2f', self.calibration.hold_tolerance),
+    string.format('Hold tol: %.2f', self.calibration.hold_tolerance),
     '',
     footer[1],
     footer[2],
@@ -684,46 +710,39 @@ function App:draw_summary_scene(width, height)
   local grade_counts = replay.battle.grade_counts
   local calibration_status = replay.calibration.completed and 'Complete' or 'Incomplete'
 
-  draw_shell_scene(
-    layout,
-    'Encounter Summary',
-    'Loop complete; the shell can return cleanly to title or restart',
-    {
-      'Outcome: ' .. summary.outcome,
-      'Enemy: ' .. summary.enemy_name,
-      string.format('Player HP: %d', summary.player_hp),
-      string.format('Enemy HP: %d', summary.enemy_hp),
-      string.format('Turns resolved: %d', summary.turn),
-      'Last grade: ' .. tostring(summary.last_grade),
-      'Calibration: ' .. calibration_status,
-      'Next step: ' .. summary.next_step,
-    },
-    {
-      'Run breakdown',
-      '',
-      string.format('Perfect %d', grade_counts.perfect),
-      string.format('Good %d', grade_counts.good),
-      string.format('Fail %d', grade_counts.fail),
-      '',
-      string.format('Commands %d', replay.battle.command_count),
-      string.format('Prompts %d', replay.battle.prompt_count),
-      string.format('Calibration steps %d', replay.calibration.steps_captured),
-    },
-    {
-      'Logged events: ' .. tostring(replay.event_count),
-      'Session: ' .. tostring(replay.session_id),
-      'Scene history: ' .. table.concat(self.flow.history, ' -> '),
-      '',
-      'Summary controls',
-      '[Enter] Return to title',
-      '[R] Reset session',
-      '',
-      replay.summary_presented and 'Summary event logged.' or 'Summary event pending.',
-      summary.next_step,
-      status_lines(self)[1],
-      status_lines(self)[2],
-    }
-  )
+  draw_shell_scene(layout, 'SUMMARY', 'loop complete; return cleanly to title or restart', {
+    'Outcome: ' .. summary.outcome,
+    'Enemy: ' .. summary.enemy_name,
+    string.format('Player HP: %d', summary.player_hp),
+    string.format('Enemy HP: %d', summary.enemy_hp),
+    string.format('Turns resolved: %d', summary.turn),
+    'Last grade: ' .. tostring(summary.last_grade),
+    'Calibration: ' .. calibration_status,
+    'Next step: ' .. summary.next_step,
+  }, {
+    'Run breakdown',
+    '',
+    string.format('Perfect %d', grade_counts.perfect),
+    string.format('Good %d', grade_counts.good),
+    string.format('Fail %d', grade_counts.fail),
+    '',
+    string.format('Commands %d', replay.battle.command_count),
+    string.format('Prompts %d', replay.battle.prompt_count),
+    string.format('Calibration steps %d', replay.calibration.steps_captured),
+  }, {
+    'Logged events: ' .. tostring(replay.event_count),
+    'Session: ' .. tostring(replay.session_id),
+    'Scene history: ' .. table.concat(self.flow.history, ' -> '),
+    '',
+    'Summary controls',
+    '[Enter] Return to title',
+    '[R] Reset session',
+    '',
+    replay.summary_presented and 'Summary event logged.' or 'Summary event pending.',
+    summary.next_step,
+    status_lines(self)[1],
+    status_lines(self)[2],
+  })
 end
 
 function App:draw_battle_scene(width, height)
@@ -735,8 +754,15 @@ function App:draw_battle_scene(width, height)
   local prompt_color = Presentation.motion_color(active_prompt and active_prompt.motion or nil)
   local phase_color = Presentation.phase_color(self.state.phase)
 
-  love.graphics.setColor(0.96, 0.97, 1)
-  love.graphics.printf('Workoutalypse // Vertical Slice Arena', 0, 24, width, 'center')
+  Presentation.printf_text(
+    'WORKOUTALYPSE // VERTICAL SLICE ARENA',
+    0,
+    18,
+    width,
+    'center',
+    'subtitle',
+    'paper'
+  )
 
   Presentation.draw_panel(layout.enemy, Presentation.styles.enemy)
   Presentation.draw_panel(layout.vitals, Presentation.styles.vitals)
@@ -749,17 +775,18 @@ function App:draw_battle_scene(width, height)
     active_prompt and prompt_color or phase_color
   )
 
-  love.graphics.setColor(1, 1, 1)
   Presentation.draw_chip(
     layout.enemy_read.x,
     layout.enemy_read.y,
     self.state.enemy.name,
     phase_color
   )
-  love.graphics.print(
+  Presentation.print_text(
     string.format('Turn %d', self.state.turn),
     layout.enemy_read.x + layout.enemy_read.w - 96,
-    layout.enemy_read.y + 6
+    layout.enemy_read.y + 4,
+    'small',
+    'text_soft'
   )
   Presentation.draw_meter(
     layout.enemy_read.x,
@@ -770,19 +797,24 @@ function App:draw_battle_scene(width, height)
     { 0.88, 0.3, 0.36, 1 },
     string.format('Enemy HP %d / %d', self.state.enemy.hp, self.state.enemy.max_hp)
   )
-  love.graphics.printf(
+  Presentation.printf_text(
     self.state.message,
     layout.enemy_read.x,
     layout.enemy_read.y + 82,
-    layout.enemy_read.w
+    layout.enemy_read.w,
+    'left',
+    'body',
+    'text'
   )
   if self.state.last_resolution ~= nil then
-    love.graphics.setColor(1, 1, 1, 0.82)
-    love.graphics.printf(
+    Presentation.printf_text(
       'Last result: ' .. self.state.last_resolution.message,
       layout.enemy_read.x,
       layout.enemy_read.y + 118,
-      layout.enemy_read.w
+      layout.enemy_read.w,
+      'left',
+      'small',
+      'text_soft'
     )
   end
 
@@ -795,13 +827,24 @@ function App:draw_battle_scene(width, height)
     { 0.35, 0.78, 0.52, 1 },
     string.format('Player HP %d / %d', self.state.player.hp, self.state.player.max_hp)
   )
-  draw_lines({
-    'Calibration profile',
-    string.format('Neutral %.2f', self.calibration.neutral),
-    string.format('Compress %.2f', self.calibration.compress),
-    string.format('Expand %.2f', self.calibration.expand),
-    string.format('Hold tol %.2f', self.calibration.hold_tolerance),
-  }, layout.vitals_read.x, layout.vitals_read.y, 22)
+  Presentation.draw_box_lines(
+    layout.vitals_read.x,
+    layout.vitals_read.y,
+    layout.vitals_read.w,
+    layout.vitals_read.h,
+    {
+      'Calibration profile',
+      string.format('Neutral %.2f', self.calibration.neutral),
+      string.format('Compress %.2f', self.calibration.compress),
+      string.format('Expand %.2f', self.calibration.expand),
+      string.format('Hold tol %.2f', self.calibration.hold_tolerance),
+    },
+    {
+      role = 'tiny',
+      kind = 'text_soft',
+      extra_spacing = 2,
+    }
+  )
   Presentation.draw_tension_scale(
     layout.vitals_scale,
     self.calibration,
@@ -815,7 +858,18 @@ function App:draw_battle_scene(width, height)
     self.state.phase == 'prompt' and 'Prompt Live' or 'Command Ready',
     phase_color
   )
-  draw_lines(command_lines(self.state), layout.commands.x + 20, layout.commands.y + 60, 24)
+  Presentation.draw_box_lines(
+    layout.commands.x + 20,
+    layout.commands.y + 60,
+    layout.commands.w - 40,
+    layout.commands.h - 80,
+    command_lines(self.state),
+    {
+      role = 'tiny',
+      kind = 'text',
+      extra_spacing = 2,
+    }
+  )
 
   local prompt_lines = {
     'Microgame focus layer',
@@ -831,11 +885,12 @@ function App:draw_battle_scene(width, height)
     )
     Presentation.draw_motion_glyph(layout.prompt_icon, active_prompt.motion, prompt_color)
 
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print(
+    Presentation.print_text(
       active_prompt.title,
       layout.prompt.x + 24 + chip_width + 12,
-      layout.prompt.y + 30
+      layout.prompt.y + 28,
+      'small',
+      'paper'
     )
 
     prompt_lines[#prompt_lines + 1] = 'Prompt ID: ' .. active_prompt.id
@@ -854,15 +909,32 @@ function App:draw_battle_scene(width, height)
     prompt_lines[#prompt_lines + 1] = 'motion prompt from the content catalog.'
   end
 
-  love.graphics.printf(
-    table.concat(prompt_lines, '\n'),
+  Presentation.draw_box_lines(
     layout.prompt_body.x,
     layout.prompt_body.y,
     layout.prompt_body.w,
-    'center'
+    layout.prompt_body.h,
+    prompt_lines,
+    {
+      role = 'small',
+      kind = 'text',
+      align = 'center',
+      extra_spacing = 2,
+    }
   )
 
-  draw_lines(battle_log_lines(self), layout.log_body.x, layout.log_body.y, 20)
+  Presentation.draw_box_lines(
+    layout.log_body.x,
+    layout.log_body.y,
+    layout.log_body.w,
+    layout.log_body.h,
+    battle_log_lines(self),
+    {
+      role = 'tiny',
+      kind = 'text_soft',
+      extra_spacing = 1,
+    }
+  )
 end
 
 function App:draw()

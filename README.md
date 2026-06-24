@@ -65,6 +65,7 @@ bash scripts/check-public-docs.sh
 ## Current prototype controls
 
 - `Enter` advances the shell from **Title -> Calibration -> Battle** and from **Summary -> Title**
+- `Enter` also captures the current calibration step while the calibration scene is active
 - `Backspace` returns from **Calibration -> Title**
 - `A` selects **Attack** during battle
 - `G` selects **Guard** during battle

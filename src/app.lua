@@ -1,6 +1,7 @@
 local BattleModel = require('src.combat.battle_model')
 local EventLog = require('src.analytics.event_log')
 local Calibration = require('src.input.calibration')
+local CalibrationSession = require('src.input.calibration_session')
 local BridgeClient = require('src.hardware.bridge_client')
 local BridgeProtocol = require('src.hardware.bridge_protocol')
 local SceneFlow = require('src.shell.scene_flow')
@@ -32,24 +33,11 @@ local DEBUG_CONNECTION_STATES = {
 }
 
 local DEBUG_SAMPLE_TENSIONS = {
-  0.18,
   0.5,
+  0.18,
   0.83,
+  0.52,
   0.66,
-}
-
-local DEFAULT_CALIBRATION_PROFILE = {
-  neutral = 0.5,
-  compress = 0.2,
-  expand = 0.8,
-  hold_tolerance = 0.08,
-}
-
-local CALIBRATION_STEP_LINES = {
-  '1. Neutral posture locked for the current shell.',
-  '2. Comfortable compress and expand targets are preloaded.',
-  '3. Hold tolerance is fixed for the shell preview.',
-  '4. The dedicated calibration issue will replace this placeholder with guided capture.',
 }
 
 local function clone_encounter()
@@ -66,10 +54,10 @@ end
 
 local function clone_calibration_profile()
   return {
-    neutral = DEFAULT_CALIBRATION_PROFILE.neutral,
-    compress = DEFAULT_CALIBRATION_PROFILE.compress,
-    expand = DEFAULT_CALIBRATION_PROFILE.expand,
-    hold_tolerance = DEFAULT_CALIBRATION_PROFILE.hold_tolerance,
+    neutral = 0.5,
+    compress = 0.2,
+    expand = 0.8,
+    hold_tolerance = 0.08,
   }
 end
 
@@ -143,6 +131,8 @@ function App:reset_session()
   self.flow = SceneFlow.new(self.log)
   self.bridge = BridgeClient.new(self.log)
   self.calibration = Calibration.new(clone_calibration_profile())
+  self.calibration_session = nil
+  self.calibration_feedback = nil
   self.last_motion = nil
   self.summary = nil
   self.grade_history = {}
@@ -172,11 +162,10 @@ end
 
 function App:enter_calibration_scene()
   SceneFlow.transition(self.flow, 'calibration')
-  EventLog.record(self.log, 'calibration.shell_ready', {
-    compress = self.calibration.compress,
-    expand = self.calibration.expand,
-    hold_tolerance = self.calibration.hold_tolerance,
-    neutral = self.calibration.neutral,
+  self.calibration_session = CalibrationSession.new()
+  self.calibration_feedback = 'Capture the current step with Enter. Inject or receive a bridge sample first.'
+  EventLog.record(self.log, 'calibration.started', {
+    steps = #CalibrationSession.STEP_ORDER,
   })
 end
 
@@ -213,16 +202,14 @@ end
 
 function App:return_to_title()
   SceneFlow.transition(self.flow, 'title')
+  self.calibration_session = nil
+  self.calibration_feedback = nil
   self.summary = nil
   self.state = nil
   self.grade_history = {}
 end
 
-function App:cycle_bridge_state()
-  self.debug_bridge_state_index = (self.debug_bridge_state_index % #DEBUG_CONNECTION_STATES) + 1
-
-  local state = DEBUG_CONNECTION_STATES[self.debug_bridge_state_index]
-
+function App:set_bridge_state(state)
   self:push_bridge_line(
     BridgeProtocol.encode_line(
       BridgeProtocol.device_status(self:timestamp_ms(), 'ringcon', state, bridge_reason_for(state))
@@ -230,7 +217,21 @@ function App:cycle_bridge_state()
   )
 end
 
+function App:cycle_bridge_state()
+  self.debug_bridge_state_index = (self.debug_bridge_state_index % #DEBUG_CONNECTION_STATES) + 1
+
+  local state = DEBUG_CONNECTION_STATES[self.debug_bridge_state_index]
+
+  self:set_bridge_state(state)
+end
+
 function App:inject_sample()
+  local bridge = BridgeClient.status_summary(self.bridge)
+
+  if bridge.connection_state ~= 'ready' then
+    self:set_bridge_state('ready')
+  end
+
   local tension = DEBUG_SAMPLE_TENSIONS[self.debug_sample_index]
   self.debug_sample_index = (self.debug_sample_index % #DEBUG_SAMPLE_TENSIONS) + 1
 
@@ -247,6 +248,77 @@ function App:inject_error()
       BridgeProtocol.bridge_error(self:timestamp_ms(), 'BRIDGE_TIMEOUT', 'Bridge heartbeat timed out.', false)
     )
   )
+end
+
+function App:handle_calibration_confirm()
+  if self.calibration_session.state == 'error' then
+    CalibrationSession.restart(self.calibration_session)
+    self.calibration_feedback = 'Calibration restarted. Capture neutral first.'
+    EventLog.record(self.log, 'calibration.restarted', {})
+    return
+  end
+
+  if self.calibration_session.state == 'complete' then
+    self:start_battle_scene()
+    return
+  end
+
+  local bridge = BridgeClient.status_summary(self.bridge)
+  local step = CalibrationSession.current_step(self.calibration_session)
+
+  if bridge.last_sample == nil then
+    self.calibration_feedback = 'No bridge sample is available yet. Inject or receive one before capturing.'
+    EventLog.record(self.log, 'calibration.capture_rejected', {
+      reason = 'missing_sample',
+      step = step,
+    })
+    return
+  end
+
+  local result, error_message = CalibrationSession.capture(self.calibration_session, bridge.last_sample.tension)
+
+  if result == nil then
+    self.calibration_feedback = error_message
+    EventLog.record(self.log, 'calibration.capture_rejected', {
+      reason = error_message,
+      step = step,
+    })
+    return
+  end
+
+  EventLog.record(self.log, 'calibration.step_captured', {
+    sequence = bridge.last_sample.sequence,
+    step = result.captured_step,
+    tension = bridge.last_sample.tension,
+  })
+
+  if result.status == 'capturing' then
+    local next_detail = CalibrationSession.STEP_DETAILS[result.next_step]
+    self.calibration_feedback = string.format(
+      '%s captured at %.2f. Next: %s.',
+      CalibrationSession.STEP_DETAILS[result.captured_step].title,
+      bridge.last_sample.tension,
+      next_detail.title
+    )
+    return
+  end
+
+  if result.status == 'error' then
+    self.calibration_feedback = result.error .. ' Press Enter to restart calibration.'
+    EventLog.record(self.log, 'calibration.failed', {
+      error = result.error,
+    })
+    return
+  end
+
+  self.calibration = result.profile
+  self.calibration_feedback = 'Calibration complete. Press Enter to continue to battle.'
+  EventLog.record(self.log, 'calibration.completed', {
+    compress = self.calibration.compress,
+    expand = self.calibration.expand,
+    hold_tolerance = self.calibration.hold_tolerance,
+    neutral = self.calibration.neutral,
+  })
 end
 
 function App:keypressed(key)
@@ -284,7 +356,7 @@ function App:keypressed(key)
     end
 
     if key == 'return' or key == 'space' then
-      self:start_battle_scene()
+      self:handle_calibration_confirm()
     end
     return
   end
@@ -400,16 +472,33 @@ end
 
 function App:draw_calibration_scene(width, height)
   local layout = Layout.shell(width, height)
+  local bridge = BridgeClient.status_summary(self.bridge)
+  local current_step = CalibrationSession.current_step(self.calibration_session)
+  local current_detail = CalibrationSession.describe_step(self.calibration_session)
+  local captured = self.calibration_session.captured
+  local footer = status_lines(self)
+
+  footer[#footer + 1] = 'Latest sample: ' .. format_sample(bridge)
+  footer[#footer + 1] = 'Feedback: ' .. (self.calibration_feedback or 'none')
 
   draw_shell_scene(
     layout,
     'Calibration Shell',
-    'Placeholder calibration scene before guided capture lands',
-    CALIBRATION_STEP_LINES,
+    'Guided one-pass capture before battle starts',
+    {
+      'Current step: ' .. (current_detail and current_detail.title or 'Complete'),
+      current_detail and current_detail.instruction or 'Calibration is complete.',
+      '',
+      string.format('Neutral: %s', captured.neutral and string.format('%.2f', captured.neutral) or 'pending'),
+      string.format('Compress: %s', captured.compress and string.format('%.2f', captured.compress) or 'pending'),
+      string.format('Expand: %s', captured.expand and string.format('%.2f', captured.expand) or 'pending'),
+      string.format('Hold: %s', captured.hold and string.format('%.2f', captured.hold) or 'pending'),
+    },
     {
       'Calibration controls',
       '',
-      '[Enter] Continue to battle',
+      current_step and '[Enter] Capture current step'
+        or (self.calibration_session.state == 'error' and '[Enter] Restart calibration' or '[Enter] Continue to battle'),
       '[Backspace] Return to title',
       '[C] Cycle bridge state',
       '[V] Inject sample',
@@ -421,10 +510,12 @@ function App:draw_calibration_scene(width, height)
       string.format('Expand: %.2f', self.calibration.expand),
       string.format('Hold tolerance: %.2f', self.calibration.hold_tolerance),
       '',
-      status_lines(self)[1],
-      status_lines(self)[2],
-      status_lines(self)[3],
-      status_lines(self)[4],
+      footer[1],
+      footer[2],
+      footer[3],
+      footer[4],
+      footer[5],
+      footer[6],
     }
   )
 end

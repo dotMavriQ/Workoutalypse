@@ -26,6 +26,8 @@ The shell should move through explicit scenes in a stable order:
 
 Transitions should be explicit, replay-friendly, and resettable to a known baseline.
 
+The calibration scene is a guided one-pass capture of neutral, compress, expand, and hold readings. The game should only promote those readings into the active profile when the full relationship validates cleanly.
+
 ## Content model
 
 Game content should stay declarative wherever practical:

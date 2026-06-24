@@ -8,7 +8,10 @@ return function(run_case)
     assert(message.kind == 'sample', 'sample kind should survive round trip')
     assert(message.sequence == 4, 'sequence should survive round trip')
     assert(message.tension == 0.75, 'tension should survive round trip')
-    assert(message.protocol_version == BridgeProtocol.PROTOCOL_VERSION, 'protocol version should match')
+    assert(
+      message.protocol_version == BridgeProtocol.PROTOCOL_VERSION,
+      'protocol version should match'
+    )
   end)
 
   run_case('bridge protocol rejects out-of-range tension', function()

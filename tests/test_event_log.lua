@@ -15,7 +15,8 @@ return function(run_case)
     })
 
     local jsonl = EventLog.to_jsonl(log)
-    local expected_first = '{"index":1,"payload":{"command":"attack","turn":1},"session_id":"demo","type":"command.selected"}'
+    local expected_first =
+      '{"index":1,"payload":{"command":"attack","turn":1},"session_id":"demo","type":"command.selected"}'
     local expected_second =
       '{"index":2,"payload":{"command":"attack","grade":"good","turn":1},"session_id":"demo","type":"prompt.resolved"}'
 

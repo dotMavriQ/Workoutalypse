@@ -41,8 +41,14 @@ end
 function SceneFlow.transition(flow, next_scene)
   assert(type(flow) == 'table', 'flow must be a table')
   assert(type(next_scene) == 'string', 'next_scene must be a string')
-  assert(VALID_TRANSITIONS[flow.current] ~= nil, 'Unknown current scene: ' .. tostring(flow.current))
-  assert(VALID_TRANSITIONS[flow.current][next_scene], flow.current .. ' cannot transition to ' .. next_scene)
+  assert(
+    VALID_TRANSITIONS[flow.current] ~= nil,
+    'Unknown current scene: ' .. tostring(flow.current)
+  )
+  assert(
+    VALID_TRANSITIONS[flow.current][next_scene],
+    flow.current .. ' cannot transition to ' .. next_scene
+  )
 
   local previous_scene = flow.current
   flow.current = next_scene

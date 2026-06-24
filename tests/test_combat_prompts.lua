@@ -9,8 +9,14 @@ return function(run_case)
     assert(attack.motion == 'compress', 'attack prompt should use compress motion')
     assert(guard.command == 'guard', 'guard prompt should target the guard command')
     assert(guard.motion == 'expand', 'guard prompt should use expand motion')
-    assert(attack.outcomes.perfect.enemy_hp_delta == -5, 'attack perfect outcome should be tunable in data')
-    assert(guard.outcomes.fail.player_hp_delta == -4, 'guard fail outcome should be tunable in data')
+    assert(
+      attack.outcomes.perfect.enemy_hp_delta == -5,
+      'attack perfect outcome should be tunable in data'
+    )
+    assert(
+      guard.outcomes.fail.player_hp_delta == -4,
+      'guard fail outcome should be tunable in data'
+    )
   end)
 
   run_case('combat prompt validation rejects incomplete outcome data', function()

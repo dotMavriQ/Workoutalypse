@@ -2,7 +2,8 @@ package.path = './?.lua;./?/init.lua;' .. package.path
 
 local BridgeProtocol = require('src.hardware.bridge_protocol')
 
-local output_path = assert(arg[1], 'usage: lua scripts/bridge_write_demo.lua /path/to/bridge.ndjson')
+local output_path =
+  assert(arg[1], 'usage: lua scripts/bridge_write_demo.lua /path/to/bridge.ndjson')
 local handle = assert(io.open(output_path, 'a'))
 
 local messages = {

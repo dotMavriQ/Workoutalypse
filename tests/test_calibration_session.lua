@@ -19,7 +19,10 @@ return function(run_case)
     assert(result.profile.neutral == 0.5, 'neutral should be retained in the profile')
     assert(result.profile.compress == 0.18, 'compress should be retained in the profile')
     assert(result.profile.expand == 0.83, 'expand should be retained in the profile')
-    assert(result.profile.hold_tolerance >= 0.03, 'hold tolerance should be derived from hold drift')
+    assert(
+      result.profile.hold_tolerance >= 0.03,
+      'hold tolerance should be derived from hold drift'
+    )
   end)
 
   run_case('calibration session rejects invalid measurement relationships clearly', function()
@@ -45,7 +48,10 @@ return function(run_case)
     CalibrationSession.restart(session)
 
     assert(session.state == 'capturing', 'restart should return to capturing')
-    assert(CalibrationSession.current_step(session) == 'neutral', 'restart should return to neutral capture')
+    assert(
+      CalibrationSession.current_step(session) == 'neutral',
+      'restart should return to neutral capture'
+    )
     assert(next(session.captured) == nil, 'restart should clear captured values')
   end)
 end

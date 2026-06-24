@@ -117,7 +117,8 @@ local function outcome_lines(prompt)
     local outcome = prompt.outcomes[grade]
     local target = outcome.enemy_hp_delta and outcome.enemy_hp_delta ~= 0 and 'Enemy' or 'Player'
     local delta = outcome.enemy_hp_delta or outcome.player_hp_delta or 0
-    lines[#lines + 1] = string.format('[%s] %s', grade:sub(1, 1):upper(), format_hp_delta(delta, target))
+    lines[#lines + 1] =
+      string.format('[%s] %s', grade:sub(1, 1):upper(), format_hp_delta(delta, target))
   end
 
   return lines
@@ -149,8 +150,11 @@ local function battle_log_lines(app)
 
   if app.state.last_resolution ~= nil then
     local resolution = app.state.last_resolution
-    lines[#lines + 1] =
-      string.format('%s / %s', resolution.prompt_id, format_hp_delta(resolution.enemy_hp_delta, 'Enemy'))
+    lines[#lines + 1] = string.format(
+      '%s / %s',
+      resolution.prompt_id,
+      format_hp_delta(resolution.enemy_hp_delta, 'Enemy')
+    )
     lines[#lines + 1] = format_hp_delta(resolution.player_hp_delta, 'Player')
     lines[#lines + 1] = resolution.message
   else
@@ -171,7 +175,12 @@ local function status_lines(app)
   return {
     'Scene: ' .. app.flow.current .. '   R = reset session',
     'C = cycle bridge state   V = inject sample   X = inject bridge error',
-    string.format('Bridge: %s  Samples: %d  Last: %s', bridge.connection_state, bridge.samples_received, format_sample(bridge)),
+    string.format(
+      'Bridge: %s  Samples: %d  Last: %s',
+      bridge.connection_state,
+      bridge.samples_received,
+      format_sample(bridge)
+    ),
     'Source: ' .. source.status .. '  Path: ' .. source.path,
     'Motion: ' .. (app.last_motion or 'none') .. '  Error: ' .. format_error(bridge),
     'History length: ' .. #app.flow.history .. '  Events: ' .. #app.log.events,
@@ -222,7 +231,12 @@ function App:reset_session()
   self.debug_sample_index = 1
   self:push_bridge_line(
     BridgeProtocol.encode_line(
-      BridgeProtocol.device_status(self:timestamp_ms(), 'ringcon', 'disconnected', bridge_reason_for('disconnected'))
+      BridgeProtocol.device_status(
+        self:timestamp_ms(),
+        'ringcon',
+        'disconnected',
+        bridge_reason_for('disconnected')
+      )
     )
   )
   EventLog.record(self.log, 'session.reset', {
@@ -271,7 +285,8 @@ end
 function App:enter_calibration_scene()
   SceneFlow.transition(self.flow, 'calibration')
   self.calibration_session = CalibrationSession.new()
-  self.calibration_feedback = 'Capture the current step with Enter. Inject or receive a bridge sample first.'
+  self.calibration_feedback =
+    'Capture the current step with Enter. Inject or receive a bridge sample first.'
   EventLog.record(self.log, 'calibration.started', {
     steps = #CalibrationSession.STEP_ORDER,
   })
@@ -364,7 +379,12 @@ function App:inject_sample()
 
   self:push_bridge_line(
     BridgeProtocol.encode_line(
-      BridgeProtocol.sample(self:timestamp_ms(), self.bridge.samples_received + 1, tension, 'ringcon')
+      BridgeProtocol.sample(
+        self:timestamp_ms(),
+        self.bridge.samples_received + 1,
+        tension,
+        'ringcon'
+      )
     )
   )
 end
@@ -372,7 +392,12 @@ end
 function App:inject_error()
   self:push_bridge_line(
     BridgeProtocol.encode_line(
-      BridgeProtocol.bridge_error(self:timestamp_ms(), 'BRIDGE_TIMEOUT', 'Bridge heartbeat timed out.', false)
+      BridgeProtocol.bridge_error(
+        self:timestamp_ms(),
+        'BRIDGE_TIMEOUT',
+        'Bridge heartbeat timed out.',
+        false
+      )
     )
   )
 end
@@ -394,7 +419,8 @@ function App:handle_calibration_confirm()
   local step = CalibrationSession.current_step(self.calibration_session)
 
   if bridge.last_sample == nil then
-    self.calibration_feedback = 'No bridge sample is available yet. Inject or receive one before capturing.'
+    self.calibration_feedback =
+      'No bridge sample is available yet. Inject or receive one before capturing.'
     EventLog.record(self.log, 'calibration.capture_rejected', {
       reason = 'missing_sample',
       step = step,
@@ -402,7 +428,8 @@ function App:handle_calibration_confirm()
     return
   end
 
-  local result, error_message = CalibrationSession.capture(self.calibration_session, bridge.last_sample.tension)
+  local result, error_message =
+    CalibrationSession.capture(self.calibration_session, bridge.last_sample.tension)
 
   if result == nil then
     self.calibration_feedback = error_message
@@ -591,8 +618,20 @@ local function draw_shell_scene(layout, title, subtitle, body_lines, action_line
   draw_panel(layout.footer, { 0.09, 0.11, 0.14, 1 })
 
   love.graphics.setColor(0.96, 0.97, 1)
-  love.graphics.printf(title, layout.header.x + 24, layout.header.y + 26, layout.header.w - 48, 'center')
-  love.graphics.printf(subtitle, layout.header.x + 24, layout.header.y + 74, layout.header.w - 48, 'center')
+  love.graphics.printf(
+    title,
+    layout.header.x + 24,
+    layout.header.y + 26,
+    layout.header.w - 48,
+    'center'
+  )
+  love.graphics.printf(
+    subtitle,
+    layout.header.x + 24,
+    layout.header.y + 74,
+    layout.header.w - 48,
+    'center'
+  )
 
   love.graphics.setColor(1, 1, 1)
   draw_lines(body_lines, layout.main.x + 22, layout.main.y + 22, 28)
@@ -603,29 +642,22 @@ end
 function App:draw_title_scene(width, height)
   local layout = Layout.shell(width, height)
 
-  draw_shell_scene(
-    layout,
-    'Workoutalypse',
-    'DIY workout survival RPG shell',
-    {
-      'This preview now boots into an explicit scene flow.',
-      '',
-      'Sequence:',
-      'Title -> Calibration -> Battle -> Summary -> Title',
-      '',
-      'The shell is deterministic and resets to a known baseline.',
-    },
-    {
-      'Title controls',
-      '',
-      '[Enter] Start slice',
-      '[C] Cycle bridge state',
-      '[V] Inject sample',
-      '[X] Inject bridge error',
-      '[R] Reset session',
-    },
-    status_lines(self)
-  )
+  draw_shell_scene(layout, 'Workoutalypse', 'DIY workout survival RPG shell', {
+    'This preview now boots into an explicit scene flow.',
+    '',
+    'Sequence:',
+    'Title -> Calibration -> Battle -> Summary -> Title',
+    '',
+    'The shell is deterministic and resets to a known baseline.',
+  }, {
+    'Title controls',
+    '',
+    '[Enter] Start slice',
+    '[C] Cycle bridge state',
+    '[V] Inject sample',
+    '[X] Inject bridge error',
+    '[R] Reset session',
+  }, status_lines(self))
 end
 
 function App:draw_calibration_scene(width, height)
@@ -639,60 +671,66 @@ function App:draw_calibration_scene(width, height)
   footer[#footer + 1] = 'Latest sample: ' .. format_sample(bridge)
   footer[#footer + 1] = 'Feedback: ' .. (self.calibration_feedback or 'none')
 
-  draw_shell_scene(
-    layout,
-    'Calibration Shell',
-    'Guided one-pass capture before battle starts',
-    {
-      'Current step: ' .. (current_detail and current_detail.title or 'Complete'),
-      current_detail and current_detail.instruction or 'Calibration is complete.',
-      '',
-      string.format('Neutral: %s', captured.neutral and string.format('%.2f', captured.neutral) or 'pending'),
-      string.format('Compress: %s', captured.compress and string.format('%.2f', captured.compress) or 'pending'),
-      string.format('Expand: %s', captured.expand and string.format('%.2f', captured.expand) or 'pending'),
-      string.format('Hold: %s', captured.hold and string.format('%.2f', captured.hold) or 'pending'),
-    },
-    {
-      'Calibration controls',
-      '',
-      current_step and '[Enter] Capture current step'
-        or (self.calibration_session.state == 'error' and '[Enter] Restart calibration' or '[Enter] Continue to battle'),
-      '[Backspace] Return to title',
-      '[C] Cycle bridge state',
-      '[V] Inject sample',
-      '[X] Inject bridge error',
-    },
-    {
-      string.format('Neutral: %.2f', self.calibration.neutral),
-      string.format('Compress: %.2f', self.calibration.compress),
-      string.format('Expand: %.2f', self.calibration.expand),
-      string.format('Hold tolerance: %.2f', self.calibration.hold_tolerance),
-      '',
-      footer[1],
-      footer[2],
-      footer[3],
-      footer[4],
-      footer[5],
-      footer[6],
-      footer[7],
-      footer[8],
-    }
-  )
+  draw_shell_scene(layout, 'Calibration Shell', 'Guided one-pass capture before battle starts', {
+    'Current step: ' .. (current_detail and current_detail.title or 'Complete'),
+    current_detail and current_detail.instruction or 'Calibration is complete.',
+    '',
+    string.format(
+      'Neutral: %s',
+      captured.neutral and string.format('%.2f', captured.neutral) or 'pending'
+    ),
+    string.format(
+      'Compress: %s',
+      captured.compress and string.format('%.2f', captured.compress) or 'pending'
+    ),
+    string.format(
+      'Expand: %s',
+      captured.expand and string.format('%.2f', captured.expand) or 'pending'
+    ),
+    string.format('Hold: %s', captured.hold and string.format('%.2f', captured.hold) or 'pending'),
+  }, {
+    'Calibration controls',
+    '',
+    current_step and '[Enter] Capture current step'
+      or (
+        self.calibration_session.state == 'error' and '[Enter] Restart calibration'
+        or '[Enter] Continue to battle'
+      ),
+    '[Backspace] Return to title',
+    '[C] Cycle bridge state',
+    '[V] Inject sample',
+    '[X] Inject bridge error',
+  }, {
+    string.format('Neutral: %.2f', self.calibration.neutral),
+    string.format('Compress: %.2f', self.calibration.compress),
+    string.format('Expand: %.2f', self.calibration.expand),
+    string.format('Hold tolerance: %.2f', self.calibration.hold_tolerance),
+    '',
+    footer[1],
+    footer[2],
+    footer[3],
+    footer[4],
+    footer[5],
+    footer[6],
+    footer[7],
+    footer[8],
+  })
 end
 
 function App:draw_summary_scene(width, height)
   local layout = Layout.shell(width, height)
-  local summary = self.summary or {
-    outcome = 'unknown',
-    turn = 0,
-    player_hp = 0,
-    enemy_hp = 0,
-    enemy_name = 'Unknown',
-    last_grade = 'none',
-    event_count = #self.log.events,
-    next_step = 'Return to title.',
-    replay = SessionReplay.new_summary(self.log.session_id),
-  }
+  local summary = self.summary
+    or {
+      outcome = 'unknown',
+      turn = 0,
+      player_hp = 0,
+      enemy_hp = 0,
+      enemy_name = 'Unknown',
+      last_grade = 'none',
+      event_count = #self.log.events,
+      next_step = 'Return to title.',
+      replay = SessionReplay.new_summary(self.log.session_id),
+    }
   local replay = summary.replay or SessionReplay.new_summary(self.log.session_id)
   local grade_counts = replay.battle.grade_counts
   local calibration_status = replay.calibration.completed and 'Complete' or 'Incomplete'
@@ -757,7 +795,11 @@ function App:draw_battle_scene(width, height)
 
   love.graphics.setColor(1, 1, 1)
   love.graphics.print(self.state.enemy.name, layout.enemy.x + 24, layout.enemy.y + 18)
-  love.graphics.print(string.format('Turn %d', self.state.turn), layout.enemy.x + layout.enemy.w - 120, layout.enemy.y + 18)
+  love.graphics.print(
+    string.format('Turn %d', self.state.turn),
+    layout.enemy.x + layout.enemy.w - 120,
+    layout.enemy.y + 18
+  )
   draw_meter(
     layout.enemy.x + 24,
     layout.enemy.y + 56,
@@ -767,7 +809,12 @@ function App:draw_battle_scene(width, height)
     { 0.88, 0.3, 0.36, 1 },
     string.format('Enemy HP %d / %d', self.state.enemy.hp, self.state.enemy.max_hp)
   )
-  love.graphics.printf(self.state.message, layout.enemy.x + 24, layout.enemy.y + 96, layout.enemy.w - 48)
+  love.graphics.printf(
+    self.state.message,
+    layout.enemy.x + 24,
+    layout.enemy.y + 96,
+    layout.enemy.w - 48
+  )
   if self.state.last_resolution ~= nil then
     love.graphics.setColor(1, 1, 1, 0.82)
     love.graphics.printf(
@@ -787,18 +834,13 @@ function App:draw_battle_scene(width, height)
     { 0.35, 0.78, 0.52, 1 },
     string.format('Player HP %d / %d', self.state.player.hp, self.state.player.max_hp)
   )
-  draw_lines(
-    {
-      'Calibration profile',
-      string.format('Neutral %.2f', self.calibration.neutral),
-      string.format('Compress %.2f', self.calibration.compress),
-      string.format('Expand %.2f', self.calibration.expand),
-      string.format('Hold tol %.2f', self.calibration.hold_tolerance),
-    },
-    layout.vitals.x + 20,
-    layout.vitals.y + 60,
-    24
-  )
+  draw_lines({
+    'Calibration profile',
+    string.format('Neutral %.2f', self.calibration.neutral),
+    string.format('Compress %.2f', self.calibration.compress),
+    string.format('Expand %.2f', self.calibration.expand),
+    string.format('Hold tol %.2f', self.calibration.hold_tolerance),
+  }, layout.vitals.x + 20, layout.vitals.y + 60, 24)
 
   draw_lines(command_lines(self.state), layout.commands.x + 20, layout.commands.y + 20, 24)
 
@@ -808,10 +850,19 @@ function App:draw_battle_scene(width, height)
   }
 
   if active_prompt ~= nil then
-    local chip_width = draw_chip(layout.prompt.x + 24, layout.prompt.y + 24, motion_label(active_prompt.motion), prompt_color)
+    local chip_width = draw_chip(
+      layout.prompt.x + 24,
+      layout.prompt.y + 24,
+      motion_label(active_prompt.motion),
+      prompt_color
+    )
 
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(active_prompt.title, layout.prompt.x + 24 + chip_width + 12, layout.prompt.y + 30)
+    love.graphics.print(
+      active_prompt.title,
+      layout.prompt.x + 24 + chip_width + 12,
+      layout.prompt.y + 30
+    )
 
     prompt_lines[#prompt_lines + 1] = 'Prompt ID: ' .. active_prompt.id
     prompt_lines[#prompt_lines + 1] = ''

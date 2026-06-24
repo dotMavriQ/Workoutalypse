@@ -8,10 +8,26 @@ return function(run_case)
     EventLog.record(log, 'shell.scene_entered', { from = nil, scene = 'title' })
     EventLog.record(log, 'shell.scene_entered', { from = 'title', scene = 'calibration' })
     EventLog.record(log, 'calibration.started', { steps = 4 })
-    EventLog.record(log, 'calibration.step_captured', { sequence = 1, step = 'neutral', tension = 0.5 })
-    EventLog.record(log, 'calibration.step_captured', { sequence = 2, step = 'compress', tension = 0.18 })
-    EventLog.record(log, 'calibration.step_captured', { sequence = 3, step = 'expand', tension = 0.83 })
-    EventLog.record(log, 'calibration.step_captured', { sequence = 4, step = 'hold', tension = 0.52 })
+    EventLog.record(
+      log,
+      'calibration.step_captured',
+      { sequence = 1, step = 'neutral', tension = 0.5 }
+    )
+    EventLog.record(
+      log,
+      'calibration.step_captured',
+      { sequence = 2, step = 'compress', tension = 0.18 }
+    )
+    EventLog.record(
+      log,
+      'calibration.step_captured',
+      { sequence = 3, step = 'expand', tension = 0.83 }
+    )
+    EventLog.record(
+      log,
+      'calibration.step_captured',
+      { sequence = 4, step = 'hold', tension = 0.52 }
+    )
     EventLog.record(log, 'calibration.completed', {
       compress = 0.18,
       expand = 0.83,
@@ -65,14 +81,21 @@ return function(run_case)
     assert(summary.event_count == #log.events, 'event count should match input')
     assert(summary.calibration.completed == true, 'calibration completion should be reconstructed')
     assert(summary.calibration.steps_captured == 4, 'all calibration captures should be counted')
-    assert(summary.battle.encounter_id == 'vertical-slice-encounter', 'encounter id should be reconstructed')
+    assert(
+      summary.battle.encounter_id == 'vertical-slice-encounter',
+      'encounter id should be reconstructed'
+    )
     assert(summary.battle.enemy.hp == 5, 'enemy hp should be reconstructed from replay events')
     assert(summary.battle.player.hp == 12, 'player hp should be reconstructed from replay events')
     assert(summary.battle.grade_counts.perfect == 1, 'grade counts should be reconstructed')
-    assert(summary.scenes[1] == 'title' and summary.scenes[#summary.scenes] == 'battle', 'scene order should be preserved')
+    assert(
+      summary.scenes[1] == 'title' and summary.scenes[#summary.scenes] == 'battle',
+      'scene order should be preserved'
+    )
     assert(summary.summary_presented == true, 'summary event should survive replay')
     assert(
-      SessionReplay.recommended_next_step(summary) == 'Return to title or restart the slice for another clean run.',
+      SessionReplay.recommended_next_step(summary)
+        == 'Return to title or restart the slice for another clean run.',
       'next-step recommendation should match the outcome'
     )
   end)

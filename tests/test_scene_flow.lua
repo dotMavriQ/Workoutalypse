@@ -11,7 +11,10 @@ return function(run_case)
     SceneFlow.transition(flow, 'summary')
 
     assert(flow.current == 'summary', 'flow should end in summary')
-    assert(table.concat(flow.history, ' -> ') == 'title -> calibration -> battle -> summary', 'history should be stable')
+    assert(
+      table.concat(flow.history, ' -> ') == 'title -> calibration -> battle -> summary',
+      'history should be stable'
+    )
     assert(log.events[1].type == 'shell.scene_entered', 'first event should log title entry')
     assert(log.events[4].payload.scene == 'summary', 'summary entry should be logged')
   end)
@@ -24,7 +27,10 @@ return function(run_case)
     SceneFlow.reset(flow)
 
     assert(flow.current == 'title', 'reset should return to title')
-    assert(#flow.history == 1 and flow.history[1] == 'title', 'history should collapse back to title')
+    assert(
+      #flow.history == 1 and flow.history[1] == 'title',
+      'history should collapse back to title'
+    )
     assert(log.events[#log.events - 1].type == 'shell.scene_reset', 'reset event should be logged')
     assert(log.events[#log.events].payload.scene == 'title', 'title re-entry should be logged')
   end)

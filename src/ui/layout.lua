@@ -23,14 +23,24 @@ function Layout.battle(width, height)
   return {
     enemy = rect(margin, margin, width - (margin * 2), top_height),
     vitals = rect(margin, height - bottom_height - margin, vitals_width, bottom_height),
-    commands = rect(width - command_width - margin, height - bottom_height - margin, command_width, bottom_height),
+    commands = rect(
+      width - command_width - margin,
+      height - bottom_height - margin,
+      command_width,
+      bottom_height
+    ),
     prompt = rect(
       margin + math.floor((width - (margin * 2)) * 0.16),
       middle_y,
       math.floor((width - (margin * 2)) * 0.68),
       middle_height
     ),
-    log = rect(margin, height - bottom_height - log_height - gutter - margin, width - (margin * 2), log_height),
+    log = rect(
+      margin,
+      height - bottom_height - log_height - gutter - margin,
+      width - (margin * 2),
+      log_height
+    ),
   }
 end
 

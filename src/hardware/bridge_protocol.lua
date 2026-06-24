@@ -55,7 +55,10 @@ function BridgeProtocol.validate(message)
     ensure_string(message.device, 'device')
     ensure_integer(message.sequence, 'sequence')
     ensure_number(message.tension, 'tension')
-    assert(message.tension >= 0 and message.tension <= 1, 'tension must be normalized between 0 and 1')
+    assert(
+      message.tension >= 0 and message.tension <= 1,
+      'tension must be normalized between 0 and 1'
+    )
     return message
   end
 

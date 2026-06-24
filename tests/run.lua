@@ -10,7 +10,7 @@ local function run_case(name, fn)
 
   if not ok then
     failures = failures + 1
-    io.stderr:write('FAIL: ' .. name .. '\n' .. err .. '\n')
+    io.write('FAIL: ' .. name .. '\n' .. err .. '\n')
     return
   end
 

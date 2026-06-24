@@ -13,7 +13,10 @@ return function(run_case)
         BridgeProtocol.device_status(1000, 'ringcon', 'ready', 'Ring-Con stream healthy.')
       )
     )
-    BridgeClient.push_line(client, BridgeProtocol.encode_line(BridgeProtocol.sample(1016, 1, 0.81, 'ringcon')))
+    BridgeClient.push_line(
+      client,
+      BridgeProtocol.encode_line(BridgeProtocol.sample(1016, 1, 0.81, 'ringcon'))
+    )
 
     local summary = BridgeClient.status_summary(client)
 
@@ -29,12 +32,17 @@ return function(run_case)
 
     BridgeClient.push_line(
       client,
-      BridgeProtocol.encode_line(BridgeProtocol.bridge_error(1500, 'BRIDGE_DIED', 'Bridge exited.', true))
+      BridgeProtocol.encode_line(
+        BridgeProtocol.bridge_error(1500, 'BRIDGE_DIED', 'Bridge exited.', true)
+      )
     )
 
     local summary = BridgeClient.status_summary(client)
 
-    assert(summary.connection_state == 'error', 'fatal errors should move the client into error state')
+    assert(
+      summary.connection_state == 'error',
+      'fatal errors should move the client into error state'
+    )
     assert(summary.last_error.code == 'BRIDGE_DIED', 'error code should be retained')
   end)
 end

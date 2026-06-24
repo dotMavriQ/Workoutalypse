@@ -9,10 +9,7 @@ end
 return function(run_case)
   run_case('bridge file source reads appended complete lines and buffers partials', function()
     local path = os.tmpname()
-    local remove_ok = os.remove(path)
-    if remove_ok == nil then
-      -- File may not exist yet on some platforms; ignore.
-    end
+    os.remove(path)
 
     local source = BridgeFileSource.new(path)
 
